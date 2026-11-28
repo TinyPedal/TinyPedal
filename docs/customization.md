@@ -3135,6 +3135,14 @@ Set the number of lap time history display. Default is to show `10` most recent 
     show_empty_history
 Show empty lap time history. Default is `false`, which hides empty rows.
 
+    show_stint_average
+Show average lap data from current stint.
+
+Note, first lap of the stint is always excluded from average calculation. All average readings reset after a new stint started. Lap time delta column shows average delta lap time against recent best lap time from current stint.
+
+    maximum_stint_average_samples
+Set maximum number of recent lap samples (from current stint only) for calculating average. Default is `10` most recent laps.
+
     show_laps
 Show lap number.
 

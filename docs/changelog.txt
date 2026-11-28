@@ -7,6 +7,10 @@ WIP
   - Now supports click and drag for moving map view.
   - Added "Reset Map View" and "Reset Map Zoom" options to right-click context menu.
 
+* Lap time history Widget
+  - Added "show_stint_average" option (requested by user "owral1"), which show average lap data from current stint. Note, first lap of the stint is always excluded from average calculation. All average readings reset after a new stint started. Lap time delta column shows average delta lap time against recent best lap time from current stint.
+  - Added "maximum_stint_average_samples" option, which sets maximum number of recent lap samples (from current stint only) for calculating average. Default is "10" most recent laps.
+
 * Radar Widget
   - No longer displays vehicle in garage (requested by user "Zezituh").
 

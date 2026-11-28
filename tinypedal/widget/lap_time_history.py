@@ -20,6 +20,8 @@
 Lap time history Widget
 """
 
+from __future__ import annotations
+
 from .. import api, minfo, units
 from .. import calculation as calc
 from ..constant import DATA
@@ -48,7 +50,10 @@ class Realtime(Overlay):
         # Config variable
         layout_reversed = self.wcfg["layout"] != 0
         bar_padx = self.set_padding(self.wcfg["font_size"], self.wcfg["bar_padding"])
-        self.history_slot = min(max(self.wcfg["lap_time_history_count"], 1), 100)
+        self.max_average_samples = max(self.wcfg["maximum_stint_average_samples"], 2)
+        self.average_slot = 1 if self.wcfg["show_stint_average"] else 0
+        row_current = self.average_slot
+        self.history_slot = min(max(self.wcfg["lap_time_history_count"] + row_current, 1), 100 + row_current)
         row_caption = (self.history_slot + 2) * self.wcfg["swap_upper_caption"]
 
         # Config units
@@ -67,8 +72,7 @@ class Realtime(Overlay):
                 bg_color=self.wcfg["background_color_last_laps"],
                 count=self.history_slot + 1,
             )
-            self.bars_laps[0].fg = self.wcfg["font_color_laps"]
-            self.bars_laps[0].bg = self.wcfg["background_color_laps"]
+            self.set_bar_style(self.bars_laps, "laps", row_current)
             self.set_grid_layout_table_column(
                 layout=layout,
                 targets=self.bars_laps,
@@ -90,8 +94,7 @@ class Realtime(Overlay):
                 bg_color=self.wcfg["background_color_stint_last_laps"],
                 count=self.history_slot + 1,
             )
-            self.bars_stint_laps[0].fg = self.wcfg["font_color_stint_laps"]
-            self.bars_stint_laps[0].bg = self.wcfg["background_color_stint_laps"]
+            self.set_bar_style(self.bars_stint_laps, "stint_laps", row_current)
             self.set_grid_layout_table_column(
                 layout=layout,
                 targets=self.bars_stint_laps,
@@ -103,10 +106,6 @@ class Realtime(Overlay):
         # Time
         if self.wcfg["show_time"]:
             self.bar_style_time = (
-                (
-                    self.wcfg["font_color_time"],
-                    self.wcfg["background_color_time"],
-                ),
                 (
                     self.wcfg["font_color_last_time"],
                     self.wcfg["background_color_last_time"],
@@ -122,12 +121,11 @@ class Realtime(Overlay):
                 width=font_m.width * 8,
                 fixed_height=font_m.height,
                 offset_y=font_m.voffset,
-                fg_color=self.bar_style_time[1][0],
-                bg_color=self.bar_style_time[1][1],
+                fg_color=self.bar_style_time[0][0],
+                bg_color=self.bar_style_time[0][1],
                 count=self.history_slot + 1,
             )
-            self.bars_time[0].fg = self.bar_style_time[0][0]
-            self.bars_time[0].bg = self.bar_style_time[0][1]
+            self.set_bar_style(self.bars_time, "time", row_current)
             self.set_grid_layout_table_column(
                 layout=layout,
                 targets=self.bars_time,
@@ -138,16 +136,6 @@ class Realtime(Overlay):
 
         # Lap time delta
         if self.wcfg["show_delta"]:
-            self.bar_style_delta = (
-                (
-                    self.wcfg["font_color_delta"],
-                    self.wcfg["background_color_delta"],
-                ),
-                (
-                    self.wcfg["font_color_last_delta"],
-                    self.wcfg["background_color_last_delta"],
-                ),
-            )
             decimals_delta = max(self.wcfg["decimal_places_delta"], 1)
             self.width_delta = 3 + decimals_delta
             self.bars_delta = self.set_rawtext(
@@ -156,12 +144,11 @@ class Realtime(Overlay):
                 width=font_m.width * self.width_delta,
                 fixed_height=font_m.height,
                 offset_y=font_m.voffset,
-                fg_color=self.bar_style_delta[1][0],
-                bg_color=self.bar_style_delta[1][1],
+                fg_color=self.wcfg["font_color_last_delta"],
+                bg_color=self.wcfg["background_color_last_delta"],
                 count=self.history_slot + 1,
             )
-            self.bars_delta[0].fg = self.bar_style_delta[0][0]
-            self.bars_delta[0].bg = self.bar_style_delta[0][1]
+            self.set_bar_style(self.bars_delta, "delta", row_current)
             self.set_grid_layout_table_column(
                 layout=layout,
                 targets=self.bars_delta,
@@ -189,8 +176,7 @@ class Realtime(Overlay):
                 bg_color=self.wcfg["background_color_last_fuel"],
                 count=self.history_slot + 1,
             )
-            self.bars_fuel[0].fg = self.wcfg["font_color_fuel"]
-            self.bars_fuel[0].bg = self.wcfg["background_color_fuel"]
+            self.set_bar_style(self.bars_fuel, "fuel", row_current)
             self.set_grid_layout_table_column(
                 layout=layout,
                 targets=self.bars_fuel,
@@ -213,8 +199,7 @@ class Realtime(Overlay):
                 bg_color=self.wcfg["background_color_last_fuel_ratio"],
                 count=self.history_slot + 1,
             )
-            self.bars_ratio[0].fg = self.wcfg["font_color_fuel_ratio"]
-            self.bars_ratio[0].bg = self.wcfg["background_color_fuel_ratio"]
+            self.set_bar_style(self.bars_ratio, "fuel_ratio", row_current)
             self.set_grid_layout_table_column(
                 layout=layout,
                 targets=self.bars_ratio,
@@ -241,8 +226,7 @@ class Realtime(Overlay):
                 bg_color=self.wcfg["background_color_last_wear"],
                 count=self.history_slot + 1,
             )
-            self.bars_wear[0].fg = self.wcfg["font_color_wear"]
-            self.bars_wear[0].bg = self.wcfg["background_color_wear"]
+            self.set_bar_style(self.bars_wear, "wear", row_current)
             self.set_grid_layout_table_column(
                 layout=layout,
                 targets=self.bars_wear,
@@ -268,16 +252,17 @@ class Realtime(Overlay):
     def timerEvent(self, event):
         """Update when vehicle on track"""
         energy_type = self.wcfg["show_virtual_energy_if_available"] and minfo.energy.available
+        row = self.average_slot
 
         # Current laps data
         if self.wcfg["show_laps"]:
-            self.update_laps(self.bars_laps[0], api.read.lap.completed() + 1)
+            self.update_laps(self.bars_laps[row], api.read.lap.completed() + 1)
         if self.wcfg["show_stint_laps"]:
-            self.update_stint_laps(self.bars_stint_laps[0], minfo.history.stintDataCurrent.totalLaps + 1)
+            self.update_stint_laps(self.bars_stint_laps[row], minfo.history.stintDataCurrent.totalLaps + 1)
         if self.wcfg["show_time"]:
-            self.update_time(self.bars_time[0], minfo.delta.lapTimeEstimated)
+            self.update_time(self.bars_time[row], minfo.delta.lapTimeEstimated)
         if self.wcfg["show_delta"]:
-            self.update_delta(self.bars_delta[0], minfo.delta.deltaLast)
+            self.update_delta(self.bars_delta[row], minfo.delta.deltaLast)
         if self.wcfg["show_fuel"]:
             if energy_type:
                 fuel = minfo.energy.estimatedConsumption
@@ -287,15 +272,15 @@ class Realtime(Overlay):
                 sign_fuel = self.sign_fuel
             if self.wcfg["show_caption"]:
                 self.update_fuel_caption(self.cap_fuel, energy_type)
-            self.update_fuel(self.bars_fuel[0], fuel, sign_fuel)
+            self.update_fuel(self.bars_fuel[row], fuel, sign_fuel)
         if self.wcfg["show_fuel_ratio"]:
-            self.update_ratio(self.bars_ratio[0], minfo.hybrid.fuelEnergyRatio)
+            self.update_ratio(self.bars_ratio[row], minfo.hybrid.fuelEnergyRatio)
         if self.wcfg["show_wear"]:
             if self.wcfg["show_highest_wear"]:
                 wear = max(minfo.wheels.estimatedTreadWear)
             else:
                 wear = calc.fmean(minfo.wheels.estimatedTreadWear)
-            self.update_wear(self.bars_wear[0], wear)
+            self.update_wear(self.bars_wear[row], wear)
 
         # History laps data
         if (
@@ -305,6 +290,8 @@ class Realtime(Overlay):
             self.last_data_version = minfo.history.consumptionDataVersion
             self.last_energy_type = energy_type
             self.update_laps_history(minfo.history.consumptionDataSet)
+            if self.average_slot:
+                self.update_laps_average(minfo.history.consumptionDataSet)
 
     # GUI update methods
     def update_laps(self, target, data):
@@ -369,57 +356,144 @@ class Realtime(Overlay):
             target.text = f"{text_wear}{self.sign_wear}"
             target.update()
 
-    def update_laps_history(self, dataset):
+    def update_laps_history(self, dataset: list[ConsumptionData]):
         """Laps history data"""
         show_energy = self.wcfg["show_virtual_energy_if_available"]
-        for index in range(self.history_slot):
+        row_offset = 1 + self.average_slot
+        for index in range(self.history_slot - self.average_slot):
             if index < len(dataset):
                 data = dataset[index]
                 hidden = False
             else:
                 data = self.empty_data
                 hidden = not self.wcfg["show_empty_history"]
-            index += 1
+            next_index = index + 1
+            row = index + row_offset
 
             if self.wcfg["show_laps"]:
-                self.update_laps(self.bars_laps[index], data.lapNumber)
-                self.bars_laps[index].setHidden(hidden)
+                self.update_laps(self.bars_laps[row], data.lapNumber)
+                self.bars_laps[row].setHidden(hidden)
 
             if self.wcfg["show_stint_laps"]:
-                self.update_stint_laps(self.bars_stint_laps[index], data.stintLapNumber)
-                self.bars_stint_laps[index].setHidden(hidden)
+                self.update_stint_laps(self.bars_stint_laps[row], data.stintLapNumber)
+                self.bars_stint_laps[row].setHidden(hidden)
 
             if self.wcfg["show_time"]:
-                invalid = (2 - data.isValidLap) if (data.lapTimeLast > 0) else 1
-                self.bars_time[index].fg = self.bar_style_time[invalid][0]
-                self.bars_time[index].bg = self.bar_style_time[invalid][1]
-                self.update_time(self.bars_time[index], data.lapTimeLast)
-                self.bars_time[index].setHidden(hidden)
+                invalid = 1 - data.isValidLap if data.lapTimeLast > 0 else 0
+                self.bars_time[row].fg = self.bar_style_time[invalid][0]
+                self.bars_time[row].bg = self.bar_style_time[invalid][1]
+                self.update_time(self.bars_time[row], data.lapTimeLast)
+                self.bars_time[row].setHidden(hidden)
 
             if self.wcfg["show_delta"]:
-                last_data = dataset[index] if index < len(dataset) else self.empty_data
-                self.update_delta(self.bars_delta[index], data.lapTimeLast - last_data.lapTimeLast)
-                self.bars_delta[index].setHidden(hidden)
+                if next_index < len(dataset):
+                    last_data = dataset[next_index]
+                else:
+                    last_data = self.empty_data
+                self.update_delta(self.bars_delta[row], data.lapTimeLast - last_data.lapTimeLast)
+                self.bars_delta[row].setHidden(hidden)
 
             if self.wcfg["show_fuel"]:
                 if show_energy and data.lastLapUsedEnergy:
                     fuel = data.lastLapUsedEnergy
-                    sign_fuel = "E" if self.sign_fuel else ""
+                    sign_fuel = self.sign_energy
                 else:
                     fuel = self.unit_fuel(data.lastLapUsedFuel)
                     sign_fuel = self.sign_fuel
-                self.update_fuel(self.bars_fuel[index], fuel, sign_fuel)
-                self.bars_fuel[index].setHidden(hidden)
+                self.update_fuel(self.bars_fuel[row], fuel, sign_fuel)
+                self.bars_fuel[row].setHidden(hidden)
 
             if self.wcfg["show_fuel_ratio"]:
                 fuel_ratio = calc.fuel_to_energy_ratio(data.lastLapUsedFuel, data.lastLapUsedEnergy)
-                self.update_ratio(self.bars_ratio[index], fuel_ratio)
-                self.bars_ratio[index].setHidden(hidden)
+                self.update_ratio(self.bars_ratio[row], fuel_ratio)
+                self.bars_ratio[row].setHidden(hidden)
 
             if self.wcfg["show_wear"]:
                 if self.wcfg["show_highest_wear"]:
                     wear = max(data.tyre_wear())
                 else:
                     wear = calc.fmean(data.tyre_wear())
-                self.update_wear(self.bars_wear[index], wear)
-                self.bars_wear[index].setHidden(hidden)
+                self.update_wear(self.bars_wear[row], wear)
+                self.bars_wear[row].setHidden(hidden)
+
+    def update_laps_average(self, dataset: list[ConsumptionData]):
+        """Average laps data"""
+        show_energy = self.wcfg["show_virtual_energy_if_available"]
+        show_highest_wear = self.wcfg["show_highest_wear"]
+        max_samples = self.max_average_samples
+        row = 0
+
+        stint_fastest = DATA.MAX_SECONDS
+        sum_time = 0
+        sum_fuel = 0
+        sum_fuel_ratio = 0
+        sum_wear = 0
+        count = 1
+
+        # Calculate sum
+        for count, data in enumerate(dataset, 1):
+            if count > max_samples or data.stintLapNumber <= 1:
+                if count > 1:
+                    count -= 1
+                break
+
+            laptime_last = data.lapTimeLast
+            sum_time += laptime_last
+
+            if stint_fastest > laptime_last:
+                stint_fastest = laptime_last
+
+            energy_used = data.lastLapUsedEnergy
+            fuel_used = data.lastLapUsedFuel
+
+            if show_energy and energy_used:
+                sum_fuel += energy_used
+            else:
+                sum_fuel += fuel_used
+
+            sum_fuel_ratio += calc.fuel_to_energy_ratio(fuel_used, energy_used)
+
+            if show_highest_wear:
+                sum_wear += max(data.tyre_wear())
+            else:
+                sum_wear += calc.fmean(data.tyre_wear())
+
+        # Calculate average
+        if count > 1:
+            average_delta = (sum_time - stint_fastest) / (count - 1) - stint_fastest
+        else:
+            average_delta = 0.0
+        average_time = sum_time / count
+        average_fuel = sum_fuel / count
+        average_fuel_ratio = sum_fuel_ratio / count
+        average_wear = sum_wear / count
+
+        if self.wcfg["show_time"]:
+            self.update_time(self.bars_time[row], average_time)
+
+        if self.wcfg["show_delta"]:
+            self.update_delta(self.bars_delta[row], average_delta)
+
+        if self.wcfg["show_fuel"]:
+            if show_energy and data.lastLapUsedEnergy:
+                fuel = average_fuel
+                sign_fuel = self.sign_energy
+            else:
+                fuel = self.unit_fuel(average_fuel)
+                sign_fuel = self.sign_fuel
+            self.update_fuel(self.bars_fuel[row], fuel, sign_fuel)
+
+        if self.wcfg["show_fuel_ratio"]:
+            self.update_ratio(self.bars_ratio[row], average_fuel_ratio)
+
+        if self.wcfg["show_wear"]:
+            self.update_wear(self.bars_wear[row], average_wear)
+
+    # Additional methods
+    def set_bar_style(self, target, name, row_current):
+        """Set bar style"""
+        target[row_current].fg = self.wcfg[f"font_color_{name}"]
+        target[row_current].bg = self.wcfg[f"background_color_{name}"]
+        if row_current:
+            target[1 - row_current].fg = self.wcfg["font_color_stint_average"]
+            target[1 - row_current].bg = self.wcfg["background_color_stint_average"]
