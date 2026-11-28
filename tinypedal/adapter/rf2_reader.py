@@ -628,12 +628,12 @@ class Switch(_reader.Switch, DataAdapter):
 
     def drs_status(self, index: int | None = None) -> int:
         """DRS status, 0 not_available, 1 available, 2 allowed(not activated), 3 activated"""
-        tele_veh = self.shmm.rf2TeleVeh(index)
-        status = tele_veh.mRearFlapLegalStatus
+        data = self.shmm.rf2TeleVeh(index)
+        status = data.mRearFlapLegalStatus
         if status == 1:
             return 1  # available
         if status == 2:
-            if tele_veh.mRearFlapActivated:
+            if data.mRearFlapActivated:
                 return 3  # activated
             return 2  # allowed
         return 0  # not_available
@@ -658,8 +658,8 @@ class Timing(_reader.Timing, DataAdapter):
 
     def current_laptime(self, index: int | None = None) -> float:
         """Current lap time (seconds)"""
-        tele_veh = self.shmm.rf2TeleVeh(index)
-        laptime = rmnan(tele_veh.mElapsedTime - tele_veh.mLapStartET)
+        data = self.shmm.rf2TeleVeh(index)
+        laptime = rmnan(data.mElapsedTime - data.mLapStartET)
         if laptime < 0:
             return 0.0
         return laptime
@@ -738,17 +738,17 @@ class Tyre(_reader.Tyre, DataAdapter):
 
     def compound_name(self, index: int | None = None) -> tuple[str, ...]:
         """Tyre compound name set"""
-        tele_veh = self.shmm.rf2TeleVeh(index)
-        front = tostr(tele_veh.mFrontTireCompoundName)
-        rear = tostr(tele_veh.mRearTireCompoundName)
+        data = self.shmm.rf2TeleVeh(index)
+        front = tostr(data.mFrontTireCompoundName)
+        rear = tostr(data.mRearTireCompoundName)
         return front, front, rear, rear
 
     def compound_class(self, index: int | None = None) -> tuple[str, ...]:
         """Tyre compound name set with class name prefix"""
-        tele_veh = self.shmm.rf2TeleVeh(index)
+        data = self.shmm.rf2TeleVeh(index)
         class_name = tostr(self.shmm.rf2ScorVeh(index).mVehicleClass)
-        front = f"{class_name} - {tostr(tele_veh.mFrontTireCompoundName)}"
-        rear = f"{class_name} - {tostr(tele_veh.mRearTireCompoundName)}"
+        front = f"{class_name} - {tostr(data.mFrontTireCompoundName)}"
+        rear = f"{class_name} - {tostr(data.mRearTireCompoundName)}"
         return front, front, rear, rear
 
     def surface_temperature_avg(self, index: int | None = None) -> tuple[float, ...]:

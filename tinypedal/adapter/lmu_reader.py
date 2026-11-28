@@ -109,10 +109,10 @@ class Brake(_reader.Brake, DataAdapter):
 
     def migration(self, index: int | None = None) -> float:
         """Brake migration (percent)"""
-        tele_veh = self.shmm.lmuTeleVeh(index)
-        max_migration = tele_veh.mMigrationMax
+        data = self.shmm.lmuTeleVeh(index)
+        max_migration = data.mMigrationMax
         if max_migration > 0:
-            return rmnan(1 - tele_veh.mMigration / max_migration) * 2.5
+            return rmnan(1 - data.mMigration / max_migration) * 2.5
         return 0.0
 
     def pressure(self, index: int | None = None, scale: float = 1) -> tuple[float, ...]:
@@ -595,58 +595,58 @@ class Switch(_reader.Switch, DataAdapter):
 
     def tc_level(self, index: int | None = None) -> int:
         """TC level"""
-        tele_veh = self.shmm.lmuTeleVeh(index)
-        if tele_veh.mTCMax:
-            return tele_veh.mTC
+        data = self.shmm.lmuTeleVeh(index)
+        if data.mTCMax:
+            return data.mTC
         return -1
 
     def tc_cut_level(self, index: int | None = None) -> int:
         """TC cut level"""
-        tele_veh = self.shmm.lmuTeleVeh(index)
-        if tele_veh.mTCCutMax:
-            return tele_veh.mTCCut
+        data = self.shmm.lmuTeleVeh(index)
+        if data.mTCCutMax:
+            return data.mTCCut
         return -1
 
     def tc_slip_level(self, index: int | None = None) -> int:
         """TC slip level"""
-        tele_veh = self.shmm.lmuTeleVeh(index)
-        if tele_veh.mTCSlipMax:
-            return tele_veh.mTCSlip
+        data = self.shmm.lmuTeleVeh(index)
+        if data.mTCSlipMax:
+            return data.mTCSlip
         return -1
 
     def abs_level(self, index: int | None = None) -> int:
         """ABS level"""
-        tele_veh = self.shmm.lmuTeleVeh(index)
-        if tele_veh.mABSMax:
-            return tele_veh.mABS
+        data = self.shmm.lmuTeleVeh(index)
+        if data.mABSMax:
+            return data.mABS
         return -1
 
     def motor_map_level(self, index: int | None = None) -> int:
         """Motor or engine map level"""
-        tele_veh = self.shmm.lmuTeleVeh(index)
-        if tele_veh.mMotorMapMax:
-            return tele_veh.mMotorMap
+        data = self.shmm.lmuTeleVeh(index)
+        if data.mMotorMapMax:
+            return data.mMotorMap
         return -1
 
     def brake_migration_level(self, index: int | None = None) -> int:
         """Brake migration level"""
-        tele_veh = self.shmm.lmuTeleVeh(index)
-        if tele_veh.mMigrationMax:
-            return tele_veh.mMigration
+        data = self.shmm.lmuTeleVeh(index)
+        if data.mMigrationMax:
+            return data.mMigration
         return -1
 
     def front_arb_level(self, index: int | None = None) -> int:
         """Front anti-roll bar level"""
-        tele_veh = self.shmm.lmuTeleVeh(index)
-        if tele_veh.mFrontAntiSwayMax:
-            return tele_veh.mFrontAntiSway
+        data = self.shmm.lmuTeleVeh(index)
+        if data.mFrontAntiSwayMax:
+            return data.mFrontAntiSway
         return -1
 
     def rear_arb_level(self, index: int | None = None) -> int:
         """Rear anti-roll bar level"""
-        tele_veh = self.shmm.lmuTeleVeh(index)
-        if tele_veh.mRearAntiSwayMax:
-            return tele_veh.mRearAntiSway
+        data = self.shmm.lmuTeleVeh(index)
+        if data.mRearAntiSwayMax:
+            return data.mRearAntiSway
         return -1
 
     def wipers(self, index: int | None = None) -> int:
@@ -680,12 +680,12 @@ class Switch(_reader.Switch, DataAdapter):
 
     def drs_status(self, index: int | None = None) -> int:
         """DRS status, 0 not_available, 1 available, 2 allowed(not activated), 3 activated"""
-        tele_veh = self.shmm.lmuTeleVeh(index)
-        status = tele_veh.mRearFlapLegalStatus
+        data = self.shmm.lmuTeleVeh(index)
+        status = data.mRearFlapLegalStatus
         if status == 1:
             return 1  # available
         if status == 2:
-            if tele_veh.mRearFlapActivated:
+            if data.mRearFlapActivated:
                 return 3  # activated
             return 2  # allowed
         return 0  # not_available
@@ -710,8 +710,8 @@ class Timing(_reader.Timing, DataAdapter):
 
     def current_laptime(self, index: int | None = None) -> float:
         """Current lap time (seconds)"""
-        tele_veh = self.shmm.lmuTeleVeh(index)
-        laptime = rmnan(tele_veh.mElapsedTime - tele_veh.mLapStartET)
+        data = self.shmm.lmuTeleVeh(index)
+        laptime = rmnan(data.mElapsedTime - data.mLapStartET)
         if laptime < 0:
             return 0.0
         return laptime
