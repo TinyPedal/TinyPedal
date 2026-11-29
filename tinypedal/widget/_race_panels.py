@@ -261,7 +261,8 @@ class Inputs(Panel):
         self.text(p,326,0,90,28,delta(offset),17,delta_color(offset),Qt.AlignRight)
         for i in range(20):
             x=12+i*20.25
-            color = RED if flash is True or i>=17 else ORANGE
+            # Keep the lower two-thirds green, then yellow approaching redline.
+            color = RED if flash is True or i >= 17 else "#ffff00" if i >= 14 else GREEN
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(color if flash is not False and i < 20*rpm else "#51424749"))
             p.drawRoundedRect(QRectF(x,33,17,5),2,2)
