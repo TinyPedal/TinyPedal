@@ -62,6 +62,7 @@ class APP:
     VERSION = version_format()
 
     # Info
+    DISPLAY_NAME = "Tiny Pedal Prettify"
     TINYPEDAL = "TinyPedal"
     REPOSITORY = "TinyPedal/TinyPedal"
     COPYRIGHT = "Copyright (C) 2022-2026 TinyPedal developers"

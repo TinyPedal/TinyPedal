@@ -26,7 +26,7 @@ import logging
 from typing import Any
 
 from PySide2.QtCore import QBasicTimer, Qt, Slot
-from PySide2.QtGui import QFont, QFontMetrics, QPalette, QPixmap
+from PySide2.QtGui import QColor, QFont, QFontMetrics, QPalette, QPixmap
 from PySide2.QtWidgets import QGridLayout, QLayout, QMenu, QWidget
 
 from .. import app_signal, overlay_signal, realtime_state
@@ -60,7 +60,7 @@ class Base(QWidget):
 
         # Base setting
         if not self._combined_mode:
-            self.setWindowTitle(f"{APP.TINYPEDAL} - {widget_name.capitalize()}")
+            self.setWindowTitle(f"{APP.DISPLAY_NAME} - {widget_name.capitalize()}")
         self.move(self.wcfg["position_x"], self.wcfg["position_y"])
 
         # Set update timer
@@ -103,7 +103,6 @@ class Base(QWidget):
 
     def __set_window_attributes(self):
         """Set window attributes"""
-        self.setWindowOpacity(self.wcfg["opacity"])
         self.setAttribute(Qt.WA_DeleteOnClose, True)
         if self.cfg.compatibility["enable_translucent_background"]:
             self.setAttribute(Qt.WA_TranslucentBackground, True)
@@ -251,6 +250,31 @@ class Base(QWidget):
 class Overlay(Base):
     """Inherit base window, add common GUI methods"""
 
+    def __init__(self, config, widget_name):
+        super().__init__(config,widget_name)
+        self.background_alpha = self.wcfg["opacity"]
+        self.race_style = (self.wcfg["enable_race_style"] and not self.wcfg.get("enable_race_panel")
+                           and not self.wcfg.get("enable_timing_tower"))
+        if not self.wcfg.get("enable_race_panel") and not self.wcfg.get("enable_timing_tower"):
+            # Classic widgets cache their brushes at construction. Fade their configured
+            # backdrop colors in a private copy, leaving the preset palette intact.
+            self.wcfg = self.wcfg.copy()
+            if self.race_style and self.wcfg.get("font_name") == "Consolas":
+                self.wcfg["font_name"] = "Segoe UI"
+            for key,value in self.wcfg.items():
+                if key.startswith("background_color") and isinstance(value,str):
+                    ink = QColor(value)
+                    if ink.isValid():
+                        # Neutral factory cells become recessed wells over the glass.
+                        # Preserve deliberately transparent cells and custom colors.
+                        if (self.race_style and ink.saturation() == 0 and ink.value() <= 64
+                                and value == config.default.setting[widget_name].get(key)):
+                            alpha = ink.alphaF()
+                            ink = QColor("#394349")
+                            ink.setAlphaF(alpha * .36)
+                        ink.setAlphaF(ink.alphaF()*self.background_alpha)
+                        self.wcfg[key] = ink.name(QColor.HexArgb)
+
     def config_font(self, name: str = "", size: float = 1, weight: str = "") -> QFont:
         """Config font
 
@@ -286,7 +310,8 @@ class Overlay(Base):
         font_metrics = QFontMetrics(font)
         return FontMetrics(
             metrics=font_metrics,
-            width=font_metrics.averageCharWidth(),
+            width=(max(font_metrics.averageCharWidth(),font_metrics.horizontalAdvance("0"))
+                   if self.race_style else font_metrics.averageCharWidth()),
             height=font_metrics.height(),
             leading=font_metrics.leading(),
             capital=font_metrics.capHeight(),
@@ -642,6 +667,9 @@ class Overlay(Base):
         align: Qt.Alignment | None = Qt.AlignLeft | Qt.AlignTop,
     ):
         """Set primary layout"""
+        if self.race_style:
+            layout.setHorizontalSpacing(max(2,layout.horizontalSpacing()))
+            layout.setVerticalSpacing(max(2,layout.verticalSpacing()))
         layout.setContentsMargins(margin, margin, margin, margin)
         if align is not None:
             layout.setAlignment(align)

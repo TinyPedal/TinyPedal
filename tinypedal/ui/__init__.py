@@ -80,7 +80,7 @@ def init(high_dpi: bool) -> QApplication:
     QApplication.setStyle("Fusion")
     root = QApplication(sys.argv)
     root.setQuitOnLastWindowClosed(False)
-    root.setApplicationName(APP.TINYPEDAL)
+    root.setApplicationName(APP.DISPLAY_NAME)
     set_app_icon(root)
     set_app_font(root)
     # Disable global pixmap cache
@@ -96,5 +96,5 @@ def cancel(message: str):
     if not QApplication.instance():
         root = QApplication(sys.argv)
         set_app_icon(root)
-    QMessageBox.warning(None, f"{APP.TINYPEDAL} v{APP.VERSION}", message)
+    QMessageBox.warning(None, f"{APP.DISPLAY_NAME} v{APP.VERSION}", message)
     sys.exit()

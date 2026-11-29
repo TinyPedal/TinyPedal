@@ -1,0 +1,62 @@
+{
+    "Hyper": {
+        "alias": "HY",
+        "color": "#FF4400",
+        "preset": ""
+    },
+    "Hypercar": {
+        "alias": "HY",
+        "color": "#FF4400",
+        "preset": ""
+    },
+    "LMP1": {
+        "alias": "LMP1",
+        "color": "#FF00AA",
+        "preset": ""
+    },
+    "LMP2": {
+        "alias": "LMP2",
+        "color": "#0088FF",
+        "preset": ""
+    },
+    "LMP2_ELMS": {
+        "alias": "LMP2+",
+        "color": "#0044AA",
+        "preset": ""
+    },
+    "LMP3": {
+        "alias": "LMP3",
+        "color": "#880088",
+        "preset": ""
+    },
+    "GTE": {
+        "alias": "GTE",
+        "color": "#00CC44",
+        "preset": ""
+    },
+    "GT2": {
+        "alias": "GT2",
+        "color": "#BB0000",
+        "preset": ""
+    },
+    "GT3": {
+        "alias": "GT3",
+        "color": "#229900",
+        "preset": ""
+    },
+    "DPi": {
+        "alias": "DPi",
+        "color": "#0044AA",
+        "preset": ""
+    },
+    "FR3.5_2014": {
+        "alias": "FR35",
+        "color": "#4488AA",
+        "preset": ""
+    },
+    "Formula Pro": {
+        "alias": "FPro",
+        "color": "#FF3300",
+        "preset": ""
+    }
+}

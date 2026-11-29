@@ -1,0 +1,20 @@
+name: Tiny Pedal Prettify Windows
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'prettify-*'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./Build-Prettify.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TinyPedal-Prettify-Windows
+          path: release/*.zip
+          if-no-files-found: error

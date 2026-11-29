@@ -157,7 +157,7 @@ class BaseDialog(QDialog):
 
     def set_utility_title(self, name: str):
         """Set utility dialog title"""
-        self.setWindowTitle(f"{name} - {APP.TINYPEDAL}")
+        self.setWindowTitle(f"{name} - {APP.DISPLAY_NAME}")
 
     def confirm_operation(self, title: str = "Confirm", message: str = "") -> bool:
         """Confirm operation"""

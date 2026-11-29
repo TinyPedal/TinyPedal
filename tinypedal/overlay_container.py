@@ -69,7 +69,7 @@ class OverlayCombined(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"{APP.TINYPEDAL} - Overlay")
+        self.setWindowTitle(f"{APP.DISPLAY_NAME} - Overlay")
         self.__connect_signal()
         self.__set_window_attributes()  # 1
         self.__set_window_flags()  # 2

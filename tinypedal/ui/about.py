@@ -49,7 +49,7 @@ class About(BaseDialog):
 
     def __init__(self, parent):
         super().__init__(parent)
-        self.setWindowTitle(f"About {APP.TINYPEDAL}")
+        self.setWindowTitle(f"About {APP.DISPLAY_NAME}")
 
         # Tab
         main_tab = self.add_tabs()
@@ -113,7 +113,7 @@ class About(BaseDialog):
         label_logo.setAlignment(Qt.AlignCenter)
 
         # Description
-        label_name = QLabel(APP.TINYPEDAL)
+        label_name = QLabel(APP.DISPLAY_NAME)
         label_name.setObjectName("labelAppName")
         label_name.setAlignment(Qt.AlignCenter)
 

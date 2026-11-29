@@ -285,6 +285,10 @@ class PresetValidator:
     @classmethod
     def user_preset(cls, dict_user: dict, dict_def: dict) -> dict:
         """Validate user preset"""
+        # Preserve the overlay layout revision when loading an older preset.
+        meta = dict_user.get("preset")
+        if isinstance(meta, dict) and "race_timing_revision" in meta:
+            meta.setdefault("prettify_revision", meta.pop("race_timing_revision"))
         # Pre update user preset, run before validation
         preset_version = _get_preset_version(dict_user, version.__version__)
         build_version = parse_version_string(version.__version__)

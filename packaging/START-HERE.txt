@@ -1,0 +1,18 @@
+Tiny Pedal Prettify | Windows portable edition | 2.53.0, preset revision 6
+
+1. Right-click the ZIP and choose Extract All. Use a folder you can write to,
+   such as Documents. Keep the extracted files together.
+2. Open TinyPedal-Prettify and double-click tinypedal.exe.
+3. Start Le Mans Ultimate and enter a driving session for live telemetry.
+
+The Prettify preset contains the orange overlays. Use Overlay controls in
+the Widget tab to change size and background opacity. To move an overlay or
+drag its corners, clear Overlay > Lock Overlay. Lock it again before driving.
+
+This portable edition stores settings and session files inside its own folder.
+To share a fresh copy, send the original ZIP. To keep your layouts and laps,
+back up your extracted folder before replacing or removing it.
+
+Based on TinyPedal 2.53.0. Application source is in tinypedal. See LICENSE.txt,
+docs/licenses, docs/contributors.md and README.md for credits
+and licensing.

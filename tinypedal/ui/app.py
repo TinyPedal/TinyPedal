@@ -211,7 +211,7 @@ class AppWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(f"{APP.TINYPEDAL} v{APP.VERSION}")
+        self.setWindowTitle(f"{APP.DISPLAY_NAME} v{APP.VERSION}")
         self.setAttribute(Qt.WA_DeleteOnClose, True)
         self.last_style = None
         self.closing = False

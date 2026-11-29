@@ -29,6 +29,7 @@ from ..userfile.heatmap import select_compound_color, select_compound_symbol
 from ..validator import is_transparent_color
 from ._base import Overlay
 from ._painter import DeltaLapTime, MultiCompounds
+from ._standings_tower import StandingsTower
 
 
 class Realtime(Overlay):
@@ -37,6 +38,13 @@ class Realtime(Overlay):
     def __init__(self, config, widget_name):
         # Assign base setting
         super().__init__(config, widget_name)
+        self.tower = None
+        if self.wcfg.get("enable_timing_tower"):
+            self.tower = StandingsTower(self)
+            layout = self.set_grid_layout()
+            layout.addWidget(self.tower, 0, 0)
+            self.set_primary_layout(layout)
+            return
         layout = self.set_grid_layout(gap_vert=self.wcfg["bar_gap"])
         self.set_primary_layout(layout=layout)
 
@@ -847,6 +855,9 @@ class Realtime(Overlay):
 
     def timerEvent(self, event):
         """Update when vehicle on track"""
+        if self.tower is not None:
+            self.tower.refresh()
+            return
         _option = self.wcfg  # reduce lookup in loop
 
         standings_list = minfo.relative.standings

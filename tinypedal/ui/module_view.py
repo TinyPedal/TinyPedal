@@ -73,12 +73,24 @@ class ModuleList(QWidget):
 
         # Layout
         layout_main = QVBoxLayout()
-        layout_main.addWidget(self.label_loaded)
+        toolbar = QHBoxLayout()
+        toolbar.addWidget(self.label_loaded, 1)
+        if module_control.type_id == "widget":
+            controls = QPushButton("Overlay controls")
+            controls.setStyleSheet("background:#dd8337;color:#171a1c;font-weight:bold;padding:4px 9px")
+            controls.clicked.connect(self.open_overlay_controls)
+            toolbar.addWidget(controls)
+        layout_main.addLayout(toolbar)
         layout_main.addWidget(self.listbox_module)
         layout_main.addLayout(layout_button)
         margin = UIScaler.pixel(6)
         layout_main.setContentsMargins(margin, margin, margin, margin)
         self.setLayout(layout_main)
+
+    def open_overlay_controls(self):
+        from .overlay_controls import OverlayControls
+        dialog = OverlayControls(self, self.module_control)
+        dialog.open()
 
     def create_list(self):
         """Create module list"""

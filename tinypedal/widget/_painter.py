@@ -25,8 +25,29 @@ from __future__ import annotations
 from typing import Any
 
 from PySide2.QtCore import QRectF, Qt
-from PySide2.QtGui import QFont, QPainter, QPen, QPixmap
+from PySide2.QtGui import QColor, QFont, QLinearGradient, QPainter, QPen, QPixmap
 from PySide2.QtWidgets import QWidget
+
+
+def paint_gauge_fill(painter, rect, color, themed):
+    if not themed:
+        painter.fillRect(rect, color)
+        return
+    rect = QRectF(rect).normalized()
+    if rect.isEmpty():
+        return
+    ink = QColor(color)
+    fill = QLinearGradient(rect.topLeft(), rect.bottomRight())
+    fill.setColorAt(0, ink.lighter(119))
+    fill.setColorAt(.55, ink)
+    fill.setColorAt(1, ink.darker(145))
+    radius = min(3, rect.width()/2, rect.height()/2)
+    painter.save()
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(fill)
+    painter.drawRoundedRect(rect, radius, radius)
+    painter.restore()
 
 
 class WheelGaugeBar(QWidget):
@@ -56,6 +77,7 @@ class WheelGaugeBar(QWidget):
         super().__init__(parent)
         self.last = -1
         self.max_value = 0
+        self.themed = getattr(parent, "race_style", False)
         self.input_color = input_color
         self.bg_color = bg_color
         self.mark_color = mark_color
@@ -132,7 +154,7 @@ class WheelGaugeBar(QWidget):
         """Draw normal without warning or negative highlighting"""
         painter = QPainter(self)
         painter.fillRect(self._rect_bg, self.bg_color)
-        painter.fillRect(self._rect_input, self.input_color)
+        paint_gauge_fill(painter, self._rect_input, self.input_color, self.themed)
         if self.mark_color:
             painter.fillRect(self._rect_mark, self.mark_color)
         if self.maxrange_color:
@@ -165,6 +187,7 @@ class _PedalInputBar(QWidget):
     ):
         super().__init__(parent)
         self.last = None
+        self.themed = getattr(parent, "race_style", False)
         self.input_color = input_color
         self.bg_color = bg_color
         self._is_maxed = False
@@ -192,8 +215,8 @@ class _PedalInputBar(QWidget):
         """Draw"""
         painter = QPainter(self)
         painter.fillRect(self._rect_pedal, self.bg_color)
-        painter.fillRect(self._rect_raw, self.input_color)
-        painter.fillRect(self._rect_filtered, self.input_color)
+        paint_gauge_fill(painter, self._rect_raw, self.input_color, self.themed)
+        paint_gauge_fill(painter, self._rect_filtered, self.input_color, self.themed)
         if self._is_maxed:
             painter.fillRect(self.rect_max, self.max_color)
         if self._show_reading:
@@ -262,6 +285,7 @@ class ProgressBar(QWidget):
 
         self.last = -1
         self.text = text
+        self.themed = getattr(parent, "race_style", False)
         self.input_color = input_color
         self.bg_color = bg_color
         self.show_reading = show_reading
@@ -288,7 +312,7 @@ class ProgressBar(QWidget):
         """Draw"""
         painter = QPainter(self)
         painter.fillRect(self._rect_bar, self.bg_color)
-        painter.fillRect(self._rect_input, self.input_color)
+        paint_gauge_fill(painter, self._rect_input, self.input_color, self.themed)
         if self.show_reading:
             painter.setPen(self._pen)
             painter.drawText(self._rect_text, self._alignment, self.text)
@@ -313,6 +337,7 @@ class FuelLevelBar(QWidget):
     ):
         super().__init__(parent)
         self.last = None
+        self.themed = getattr(parent, "race_style", False)
         self.input_color = input_color
         self.bg_color = bg_color
         self.start_mark_color = start_mark_color
@@ -338,7 +363,7 @@ class FuelLevelBar(QWidget):
         """Draw"""
         painter = QPainter(self)
         painter.fillRect(self._rect_bar, self.bg_color)
-        painter.fillRect(self._rect_input, self.input_color)
+        paint_gauge_fill(painter, self._rect_input, self.input_color, self.themed)
         if self._show_start_mark:
             painter.fillRect(self._rect_start, self.start_mark_color)
         if self._show_refill_mark:
@@ -363,6 +388,7 @@ class GearGaugeBar(QWidget):
         super().__init__(parent)
         self.last = -1
         self._gear = "N"
+        self.themed = getattr(parent, "race_style", False)
         self._speed = 0
         self._color_index = 0
         self._show_speed = show_speed
@@ -387,7 +413,7 @@ class GearGaugeBar(QWidget):
     def paintEvent(self, event):
         """Draw"""
         painter = QPainter(self)
-        painter.fillRect(self._rect_bar, self._bg_color)
+        paint_gauge_fill(painter, self._rect_bar, self._bg_color, self.themed)
         if self._color_index == -4:  # flicker trigger
             return
         painter.setPen(self._pen)
@@ -417,6 +443,11 @@ class RawText(QWidget):
         last: Any | None = None,
     ):
         super().__init__(parent)
+        self.themed = getattr(parent, "race_style", False)
+        if self.themed:
+            padding += 2
+            if fixed_height:
+                fixed_height += 2
         if font is not None:
             self.setFont(font)
 
@@ -471,7 +502,11 @@ class RawText(QWidget):
             self._last_fg = self.fg  # avoid calling re-set color if same
             self._pen_text.setColor(self.fg)
         painter.setPen(self._pen_text)
-        painter.fillRect(0, 0, self._width, self._height, self.bg)
+        if self.themed:
+            if QColor(self.bg).alpha():
+                paint_gauge_fill(painter, self.rect(), self.bg, True)
+        else:
+            painter.fillRect(0, 0, self._width, self._height, self.bg)
         painter.drawText(self._offset_x, self._offset_y, self._width, self._height, self._alignment, self.text)
 
 

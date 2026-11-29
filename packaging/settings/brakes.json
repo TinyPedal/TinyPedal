@@ -1,0 +1,42 @@
+{
+    "Hyper - Front Brake": {
+        "failure_thickness": 25.0,
+        "heatmap": "brake_optimal_400"
+    },
+    "Hyper - Rear Brake": {
+        "failure_thickness": 25.0,
+        "heatmap": "brake_optimal_400"
+    },
+    "LMP2 - Front Brake": {
+        "failure_thickness": 25.0,
+        "heatmap": "brake_optimal_400"
+    },
+    "LMP2 - Rear Brake": {
+        "failure_thickness": 25.0,
+        "heatmap": "brake_optimal_400"
+    },
+    "GTE - Front Brake": {
+        "failure_thickness": 30.0,
+        "heatmap": "brake_optimal_400"
+    },
+    "GTE - Rear Brake": {
+        "failure_thickness": 30.0,
+        "heatmap": "brake_optimal_400"
+    },
+    "GT3 - Front Brake": {
+        "failure_thickness": 30.0,
+        "heatmap": "brake_optimal_400"
+    },
+    "GT3 - Rear Brake": {
+        "failure_thickness": 30.0,
+        "heatmap": "brake_optimal_400"
+    },
+    "GT3 - Porsche Front Brake": {
+        "failure_thickness": 0.0,
+        "heatmap": "brake_optimal_400"
+    },
+    "GT3 - Porsche Rear Brake": {
+        "failure_thickness": 0.0,
+        "heatmap": "brake_optimal_400"
+    }
+}

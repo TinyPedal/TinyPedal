@@ -20,6 +20,9 @@
 Relative Widget
 """
 
+from PySide2.QtCore import Qt
+from PySide2.QtGui import QColor, QLinearGradient, QPainter
+
 from .. import api, minfo, units
 from .. import calculation as calc
 from ..constant import DATA
@@ -29,6 +32,7 @@ from ..userfile.heatmap import select_compound_color, select_compound_symbol
 from ..validator import is_transparent_color
 from ._base import Overlay
 from ._painter import MultiCompounds
+from ._timing_tower import TimingTower
 
 
 class Realtime(Overlay):
@@ -37,6 +41,15 @@ class Realtime(Overlay):
     def __init__(self, config, widget_name):
         # Assign base setting
         super().__init__(config, widget_name)
+        self.tower = None
+        if self.wcfg.get("enable_timing_tower"):
+            self.max_veh_front = 3 + min(60, max(0, self.wcfg["additional_players_front"]))
+            self.max_veh_behind = 3 + min(60, max(0, self.wcfg["additional_players_behind"]))
+            self.tower = TimingTower(self, self.max_veh_front + 1 + self.max_veh_behind)
+            layout = self.set_grid_layout()
+            layout.addWidget(self.tower, 0, 0)
+            self.set_primary_layout(layout)
+            return
         layout = self.set_grid_layout(gap_vert=self.wcfg["bar_gap"])
         self.set_primary_layout(layout=layout)
 
@@ -52,6 +65,11 @@ class Realtime(Overlay):
         # Config variable
         bar_padx = self.set_padding(self.wcfg["font_size"], self.wcfg["bar_padding"])
         row_start = 1 if self.wcfg["show_caption"] else 0
+        self.first_data_row = row_start
+        self.row_color = QColor(self.wcfg["background_color_row"])
+        self.player_row_color = QColor(self.wcfg["background_color_player_row"])
+        self.accent = QColor(self.wcfg["font_color_player_position"])
+        layout.setContentsMargins(3, 0, 3, 0)
         self.drv_width = max(int(self.wcfg["driver_name_width"]), 1)
         self.veh_width = max(int(self.wcfg["vehicle_name_width"]), 1)
         self.brd_width = max(int(self.wcfg["brand_logo_width"]), 1)
@@ -748,6 +766,33 @@ class Realtime(Overlay):
                 transparent_columns=transparent_columns,
             )
 
+    def paintEvent(self, event):
+        """Paint one continuous timing strip behind each occupied row."""
+        if self.tower is not None:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(Qt.NoPen)
+        for index, visible in enumerate(self.row_visible):
+            if not visible:
+                continue
+            rect = self.layout().cellRect(self.first_data_row + index, 0)
+            rect.setLeft(0)
+            rect.setRight(self.width() - 1)
+            if not event.rect().intersects(rect):
+                continue
+            player = index == self.max_veh_front and self.wcfg["show_player_highlighted"]
+            if player:
+                fill = QLinearGradient(0, 0, self.width(), 0)
+                fill.setColorAt(0, self.player_row_color)
+                fill.setColorAt(1, self.row_color)
+                painter.setBrush(fill)
+            else:
+                painter.setBrush(self.row_color)
+            painter.drawRoundedRect(rect, 3, 3)
+            if player:
+                painter.fillRect(0, rect.top() + 2, 3, max(1, rect.height() - 4), self.accent)
+
     def timerEvent(self, event):
         """Update when vehicle on track"""
         _option = self.wcfg  # reduce lookup in loop
@@ -759,6 +804,9 @@ class Realtime(Overlay):
             self.max_veh_front,
             self.max_veh_behind,
         )
+        if self.tower is not None:
+            self.tower.refresh(relative_list)
+            return
         plr_veh_info = minfo.vehicles.playerData
         in_race = api.read.session.in_race()
 
@@ -766,12 +814,15 @@ class Realtime(Overlay):
         for idx, (rel_time_gap, rel_idx) in enumerate(relative_list):
             # Set row state: 1 - show text, 0 - hide text
             if rel_idx >= 0:
+                if not self.row_visible[idx]:
+                    self.update()
                 self.row_visible[idx] = True
                 state = 1
             elif not self.row_visible[idx]:
                 continue  # skip if already empty
             else:
                 self.row_visible[idx] = False
+                self.update()
                 state = 0
 
             # Get vehicle dataset

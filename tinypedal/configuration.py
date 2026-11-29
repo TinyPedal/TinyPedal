@@ -222,6 +222,49 @@ class Configuration:
             max_attempts=loading_attempts,
         )
         self.filename.setting = filename_setting_temp
+        prettify_preset = filename_setting_temp.casefold() in ("prettify.json", "race timing.json")
+        preset = self.user.setting["preset"]
+        if prettify_preset and preset["prettify_revision"] == 0:
+            # A running older build can save its classic standings over the upgraded preset.
+            standings = self.user.setting["standings"]
+            standings["enable_timing_tower"] = True
+            for key, value in (
+                ("enable_single_class_exclusive_mode", True),
+                ("maximum_vehicles_exclusive_mode", 10),
+                ("font_name", "Segoe UI"),
+                ("font_size", 17),
+                ("driver_name_shorten", True),
+                ("decimal_places_time_gap", 3),
+                ("decimal_places_time_interval", 3),
+            ):
+                if standings[key] == self.default.setting["standings"][key]:
+                    standings[key] = value
+            preset["prettify_revision"] = 1
+        if prettify_preset and preset["prettify_revision"] == 1:
+            self.user.setting["standings"]["show_brand_logo"] = True
+            preset["prettify_revision"] = 2
+        if prettify_preset and preset["prettify_revision"] == 2:
+            from .setting.default_widget import RACE_PANEL_POSITIONS
+            for name, (x, y) in RACE_PANEL_POSITIONS.items():
+                self.user.setting[name].update(enable=True, enable_race_panel=True, position_x=x, position_y=y)
+            preset["prettify_revision"] = 3
+        if prettify_preset and preset["prettify_revision"] == 3:
+            self.user.setting["flag"]["enable_race_panel"] = True
+            damage = self.user.setting["damage"]
+            if damage["enable"] and damage["enable_race_panel"]:
+                self.user.setting["damage_stats"]["enable"] = False
+            preset["prettify_revision"] = 4
+        if prettify_preset and preset["prettify_revision"] == 4:
+            damage = self.user.setting["damage"]
+            tyres = self.user.setting["tyre_temperature"]
+            if damage["enable"] and damage["enable_race_panel"] and tyres["enable_race_panel"]:
+                tyres["enable"] = False
+            preset["prettify_revision"] = 5
+        if prettify_preset and preset["prettify_revision"] == 5:
+            from .setting.default_widget import WIDGET_FILENAME
+            for name in WIDGET_FILENAME:
+                self.user.setting[name]["enable_race_style"] = True
+            preset["prettify_revision"] = 6
         # Load style JSON file
         self.user.brakes = load_style_json_file(
             filename=self.filename.brakes,

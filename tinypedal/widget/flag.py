@@ -20,10 +20,14 @@
 Flag Widget
 """
 
+from PySide2.QtCore import QPointF, QRectF, Qt
+from PySide2.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen
+
 from .. import api, minfo, units
 from .. import calculation as calc
 from ..constant import DATA
 from ._base import Overlay
+from ._painter import RawText
 
 
 class Realtime(Overlay):
@@ -273,8 +277,17 @@ class Realtime(Overlay):
             self.wcfg["pit_lane_speed_limit"],
             self.wcfg["speeding_highlight_duration"],
         )
+        self.alerts = tuple(self.findChildren(RawText))
+        self.clear_alerts()
+
+    def clear_alerts(self):
+        for alert in self.alerts:
+            alert.hide()
+            alert.state = True  # Flag update methods cache whether the card is hidden.
+            alert.last = None
 
     def post_update(self):
+        self.clear_alerts()
         self.pit_timer.reset()
         self.blue_timer.reset()
         self.traffic_timer.reset()
@@ -646,6 +659,74 @@ class Realtime(Overlay):
                 if yellow_behind >= -self.wcfg["yellow_flag_maximum_range_behind"]:
                     return yellow_behind
         return DATA.MAX_SECONDS
+
+
+class FlagCard(RawText):
+    """Glass race-control card driven by the standard flag widget's live state."""
+
+    def __init__(self, parent, **kwargs):
+        super().__init__(parent, **kwargs)
+        self.caption = ""
+        self.scale = min(3, max(.4, parent.wcfg["race_panel_scale"]))
+        self.setFixedSize(round(151*self.scale), round(42*self.scale))
+        self.caption_font = QFont("Segoe UI")
+        self.caption_font.setPixelSize(10)
+        self.value_font = QFont("Segoe UI")
+        self.value_font.setPixelSize(16)
+        self.value_font.setBold(True)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.scale(self.scale, self.scale)
+        p.setRenderHint(QPainter.Antialiasing)
+        signal = QColor(self.bg)
+        glass = QLinearGradient(0, 0, 151, 42)
+        tint = signal.darker(400)
+        tint.setAlpha(228)
+        glass.setColorAt(0, tint)
+        glass.setColorAt(.48, QColor("#e3191e22"))
+        glass.setColorAt(1, QColor("#c9101418"))
+        p.save()
+        p.setOpacity(self.parentWidget().background_alpha)
+        p.setPen(QPen(QColor("#6670797d"), 1))
+        p.setBrush(glass)
+        p.drawRoundedRect(QRectF(.5,.5,150,41), 5, 5)
+        p.restore()
+        p.fillRect(QRectF(1.5,7,3,28), signal)
+        p.setPen(QPen(QColor("#c4cbce"), 1.4))
+        p.drawLine(QPointF(15,13), QPointF(15,29))
+        pennant = QPainterPath(QPointF(15,13))
+        pennant.cubicTo(20,9,24,17,30,12)
+        pennant.lineTo(29,21)
+        pennant.cubicTo(23,25,21,17,15,22)
+        pennant.closeSubpath()
+        p.setBrush(signal)
+        p.drawPath(pennant)
+        p.setPen(QColor("#ffc28a"))
+        p.setFont(self.caption_font)
+        p.drawText(QRectF(39,3,108,15), Qt.AlignVCenter, self.caption)
+        p.setPen(QColor("#f5f6f6"))
+        p.setFont(self.value_font)
+        p.drawText(QRectF(39,16,108,23), Qt.AlignVCenter, self.text.strip())
+
+
+class RaceFlags(Realtime):
+    def __init__(self, config, widget_name):
+        super().__init__(config, widget_name)
+        for key, caption in (
+            ("pit_timer", "PIT TIMER"), ("lowfuel", "FUEL / ENERGY"),
+            ("limiter", "PIT LIMITER"), ("yellowflag", "YELLOW FLAG"),
+            ("blueflag", "BLUE FLAG"), ("startlights", "RACE START"),
+            ("traffic", "TRAFFIC"), ("pit_request", "PIT REQUEST"),
+            ("finish_state", "RACE CONTROL"), ("repairs", "REPAIRS"),
+            ("speeding", "PIT SPEED"),
+        ):
+            card = getattr(self, "bar_" + key, None)
+            if card is not None:
+                card.caption = caption
+
+    def set_rawtext(self, **kwargs):
+        return FlagCard(self, **kwargs)
 
 
 class GreenFlagTimer:

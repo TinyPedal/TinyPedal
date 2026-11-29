@@ -122,7 +122,15 @@ class ModuleControl:
         """Start selected module"""
         if cfg.user.setting[name]["enable"] and name not in self._active_modules:
             # Create module instance and add to dict
-            self._active_modules[name] = self._imported_modules[name].Realtime(cfg, name)
+            widget_class = self._imported_modules[name].Realtime
+            if cfg.user.setting[name].get("enable_race_panel"):
+                from .widget._race_panels import RACE_PANELS
+                widget_class = RACE_PANELS[name]
+            if self.type_id == "widget":
+                from .widget._stretch_window import StretchWindow
+                self._active_modules[name] = StretchWindow(cfg, name, widget_class)
+            else:
+                self._active_modules[name] = widget_class(cfg, name)
             self._active_modules[name].start()
 
     def __close_enabled(self):

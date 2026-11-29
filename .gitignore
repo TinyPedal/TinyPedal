@@ -31,3 +31,8 @@ pylintrc
 *.zip
 *.log
 *.db
+
+/release/
+!/packaging/settings/
+!/packaging/settings/*.json
+!/packaging/brandlogo/

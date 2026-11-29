@@ -27,6 +27,7 @@ COMMON_DEFAULT = {
     "preset": {
         "api_name": API.NAME_LMU,
         "version": __version__,
+        "prettify_revision": 0,
     },
     "overlay": {
         "fixed_position": False,
