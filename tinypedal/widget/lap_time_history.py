@@ -72,7 +72,7 @@ class Realtime(Overlay):
                 bg_color=self.wcfg["background_color_last_laps"],
                 count=self.history_slot + 1,
             )
-            self.set_bar_style(self.bars_laps, "laps", row_current)
+            self.set_bar_style(self.bars_laps, "laps", row_current, "AVG"[:self.width_laps])
             self.set_grid_layout_table_column(
                 layout=layout,
                 targets=self.bars_laps,
@@ -94,7 +94,7 @@ class Realtime(Overlay):
                 bg_color=self.wcfg["background_color_stint_last_laps"],
                 count=self.history_slot + 1,
             )
-            self.set_bar_style(self.bars_stint_laps, "stint_laps", row_current)
+            self.set_bar_style(self.bars_stint_laps, "stint_laps", row_current, DATA.TEXT_PLACEHOLDER)
             self.set_grid_layout_table_column(
                 layout=layout,
                 targets=self.bars_stint_laps,
@@ -416,65 +416,61 @@ class Realtime(Overlay):
                 self.update_wear(self.bars_wear[row], wear)
                 self.bars_wear[row].setHidden(hidden)
 
-    def update_laps_average(self, dataset: list[ConsumptionData]):
+    def update_laps_average(self, dataset: list[ConsumptionData], row: int = 0):
         """Average laps data"""
         show_energy = self.wcfg["show_virtual_energy_if_available"]
         show_highest_wear = self.wcfg["show_highest_wear"]
         max_samples = self.max_average_samples
-        row = 0
 
+        samples = 0
         stint_fastest = DATA.MAX_SECONDS
         sum_time = 0
         sum_fuel = 0
         sum_fuel_ratio = 0
         sum_wear = 0
-        count = 1
 
         # Calculate sum
-        for count, data in enumerate(dataset, 1):
-            if count > max_samples or data.stintLapNumber <= 1:
-                if count > 1:
-                    count -= 1
+        for data in dataset:
+            if samples >= max_samples or data.stintLapNumber <= 1:
                 break
-
+            # Time
             laptime_last = data.lapTimeLast
             sum_time += laptime_last
-
             if stint_fastest > laptime_last:
                 stint_fastest = laptime_last
-
+            # Fuel
             energy_used = data.lastLapUsedEnergy
             fuel_used = data.lastLapUsedFuel
-
+            sum_fuel_ratio += calc.fuel_to_energy_ratio(fuel_used, energy_used)
             if show_energy and energy_used:
                 sum_fuel += energy_used
             else:
                 sum_fuel += fuel_used
-
-            sum_fuel_ratio += calc.fuel_to_energy_ratio(fuel_used, energy_used)
-
+            # Tyre
             if show_highest_wear:
                 sum_wear += max(data.tyre_wear())
             else:
                 sum_wear += calc.fmean(data.tyre_wear())
+            # Count samples
+            samples += 1
 
-        # Calculate average
-        if count > 1:
-            average_delta = (sum_time - stint_fastest) / (count - 1) - stint_fastest
-        else:
-            average_delta = 0.0
-        average_time = sum_time / count
-        average_fuel = sum_fuel / count
-        average_fuel_ratio = sum_fuel_ratio / count
-        average_wear = sum_wear / count
+        if samples < 1:
+            samples = 1
 
+        # Average laps data
         if self.wcfg["show_time"]:
+            average_time = sum_time / samples
             self.update_time(self.bars_time[row], average_time)
 
         if self.wcfg["show_delta"]:
+            if samples > 1:
+                average_delta = (sum_time - stint_fastest) / (samples - 1) - stint_fastest
+            else:
+                average_delta = 0.0
             self.update_delta(self.bars_delta[row], average_delta)
 
         if self.wcfg["show_fuel"]:
+            average_fuel = sum_fuel / samples
             if show_energy and data.lastLapUsedEnergy:
                 fuel = average_fuel
                 sign_fuel = self.sign_energy
@@ -484,16 +480,20 @@ class Realtime(Overlay):
             self.update_fuel(self.bars_fuel[row], fuel, sign_fuel)
 
         if self.wcfg["show_fuel_ratio"]:
+            average_fuel_ratio = sum_fuel_ratio / samples
             self.update_ratio(self.bars_ratio[row], average_fuel_ratio)
 
         if self.wcfg["show_wear"]:
+            average_wear = sum_wear / samples
             self.update_wear(self.bars_wear[row], average_wear)
 
     # Additional methods
-    def set_bar_style(self, target, name, row_current):
+    def set_bar_style(self, target, name: str, row_current: int, replace_text: str = ""):
         """Set bar style"""
         target[row_current].fg = self.wcfg[f"font_color_{name}"]
         target[row_current].bg = self.wcfg[f"background_color_{name}"]
         if row_current:
             target[1 - row_current].fg = self.wcfg["font_color_stint_average"]
             target[1 - row_current].bg = self.wcfg["background_color_stint_average"]
+            if replace_text:
+                target[1 - row_current].text = replace_text

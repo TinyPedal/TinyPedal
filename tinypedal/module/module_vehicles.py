@@ -294,13 +294,14 @@ def update_priority_low(
             update_time_gap_behind(data, output.dataSet, output.leaderIndex)
 
         # Pit, garage state
-        driver_name = api.read.vehicle.driver_name(index)
         in_pit = api.read.vehicle.in_paddock(index)
-        if data.inPit != in_pit or data.driverName != driver_name:
+        if data.inPit != in_pit:
             data.inPit = in_pit
             _diff_in_pit = True
 
-            # Name (check only if changes)
+        # Name (sync on change or stationary)
+        driver_name = api.read.vehicle.driver_name(index)
+        if data.speed < 1 or data.driverName != driver_name:
             data.driverName = driver_name
             data.vehicleName = api.read.vehicle.vehicle_model(index)
             data.brandName = select_brand_name(data.vehicleName)
@@ -352,19 +353,7 @@ def update_priority_low(
         # Update counter
         total_completed_laps += laps_completed
 
-        if in_pit == 0:  # out pit
-            total_out_pits += 1
-            total_pit_requests += data.pitRequested
-            # Nearest traffic time gap (opponents behind local players)
-            opt_time_behind = data.relativeGapBehind
-            if 0 < opt_time_behind < nearest_time_behind:
-                nearest_time_behind = opt_time_behind
-                if under_blue and (not in_race or data.isLapped > 0):
-                    nearest_blue_class = data.vehicleClass
-        elif in_pit == 1:  # in pit (exclude garage)
-            total_in_pits += 1
-            total_stopped_pits += (data.speed < 0.1)
-
+        if in_pit != 2:  # not in garage
         # Nearest yellow flag distance
         if data.isYellow:
             if data.isPlayer:
@@ -377,6 +366,20 @@ def update_priority_low(
                     nearest_yellow_ahead = opt_rel_distance
                 if nearest_yellow_behind < opt_rel_distance <= 0:
                     nearest_yellow_behind = opt_rel_distance
+            # In pit lane
+            if in_pit:
+                total_in_pits += 1
+                total_stopped_pits += (data.speed < 0.1)
+            # Out pit (on track)
+            else:
+                total_out_pits += 1
+                total_pit_requests += data.pitRequested
+                # Nearest traffic time gap (opponents behind local players)
+                opt_time_behind = data.relativeGapBehind
+                if 0 < opt_time_behind < nearest_time_behind:
+                    nearest_time_behind = opt_time_behind
+                    if under_blue and (not in_race or data.isLapped > 0):
+                        nearest_blue_class = data.vehicleClass
 
         # Relative time
         if timeout_1000:
