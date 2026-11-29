@@ -962,7 +962,7 @@ class Realtime(Overlay):
                         laptime = self.set_pittime(data.inPit, data.pitTimer.elapsed)
                         is_class_best = False
                     else:
-                        laptime = self.set_laptime(data.lastLapTime, data.isValidLap)
+                        laptime = self.set_laptime(data.lastLapTime)
                         is_class_best = data.isClassFastestLastLap
                 else:
                     laptime = self.set_laptime(data.bestLapTime)
@@ -1425,12 +1425,12 @@ class Realtime(Overlay):
             return class_name, random_color_class(class_name)
         return class_name, self.wcfg["background_color_class"]
 
-    def set_laptime(self, laptime, valid: bool = True):
+    def set_laptime(self, laptime):
         """Set lap time"""
-        if 0 < laptime < DATA.MAX_SECONDS:
-            if valid:
+        if 1 < abs(laptime) < DATA.MAX_SECONDS:
+            if laptime > 0:
                 return calc.sec2laptime_full(laptime)
-            return f"*{calc.sec2laptime_full(laptime)}"
+            return f"*{calc.sec2laptime_full(-laptime)}"
         return DATA.TEXT_NOLAPTIME
 
     def set_pittime(self, inpit, pit_time):

@@ -435,7 +435,7 @@ class PitTimer:
     pitting: bool = False
     laps: int = 0
 
-    def update(self, in_pit: int, elapsed_time: float, laps_done: int, speed: float):
+    def update(self, in_pit: int, elapsed_time: float, laps_done: int, is_stopped: bool):
         """Calculate pit time
 
         Pit state: 0 = not in pit, 1 = in pit, 2 = in garage.
@@ -465,7 +465,7 @@ class PitTimer:
                 # Total elapsed time in pit
                 self.elapsed += elapsed_time - self._pitin_time
                 # Total stopped time in pit
-                if speed < 0.1:
+                if is_stopped:
                     self.stopped += elapsed_time - self._pitstop_time
             # Reset delta
             self._pitin_time = elapsed_time
@@ -518,7 +518,6 @@ class VehicleData:
     gapBehindLeaderInClass: float = 0.0
     isLapped: float = 0.0
     isYellow: bool = False
-    isValidLap: bool = False
     finishState: int = 0
     inPit: int = -1
     isClassFastestLastLap: bool = False
