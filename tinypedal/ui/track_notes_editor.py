@@ -333,7 +333,7 @@ class TrackNotesEditor(BaseEditor):
         """Refresh notes table"""
         self.table_notes.setRowCount(0)
         self.table_notes.setColumnCount(len(self.notes_header))
-        self.table_notes.setHorizontalHeaderLabels(self.notes_header)
+        self.table_notes.setHorizontalHeaderLabels([h.capitalize() for h in self.notes_header])
         self.table_notes.horizontalHeader().setSectionResizeMode(0, QHeaderView.Fixed)
         self.table_notes.setColumnWidth(0, UIScaler.size(6))
         self.table_notes.horizontalHeader().setSectionResizeMode(3, QHeaderView.Fixed)

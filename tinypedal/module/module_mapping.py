@@ -268,6 +268,7 @@ def record_track_map(output: MappingInfo, filepath: str, min_node_distance: floa
                     view_box=calc.svg_view_box(temp_data.coords, 20),
                     raw_coords=temp_data.coords,
                     raw_dists=temp_data.dists,
+                    raw_corners=temp_data.corners,
                     sector_index=temp_data.sectors,
                     decimals=4,
                 )

@@ -138,6 +138,7 @@ class MapView(QWidget):
         self.map_data = MapCoords()
         self.map_path = MapPath()
 
+        self.map_filepath = ""
         self.map_filename = ""
         self.map_length = 0
         self.map_scale = 1
@@ -337,23 +338,28 @@ class MapView(QWidget):
         self.reset_map_view()
         self.update()
 
-    def update_marked_coords(self, temp_dists: set):
+    def update_marked_coords(self, temp_dists: set, temp_corners: tuple | None = None):
         """Update marked coordinates"""
+        refresh = False
         raw_coords = self.map_data.coords
         raw_dists = self.map_data.dists
-        if not temp_dists or not raw_coords:
-            return
-        if temp_dists == self.marked_dists:
-            return
-        end_node = len(raw_coords) - 1
-        self.marked_coords.clear()
-        for pos_dist in temp_dists:
-            if 0 <= pos_dist <= self.map_length:
-                index = calc.binary_search_higher_column(
-                    raw_dists, pos_dist, 0, end_node)
-                self.marked_coords.append(QPointF(*raw_coords[index]))
-        self.marked_dists = temp_dists
-        self.update()
+        # Notes nodes
+        if raw_coords and temp_dists != self.marked_dists:
+            end_node = len(raw_coords) - 1
+            self.marked_coords.clear()
+            for pos_dist in temp_dists:
+                if 0 <= pos_dist <= self.map_length:
+                    index = calc.binary_search_higher_column(
+                        raw_dists, pos_dist, 0, end_node)
+                    self.marked_coords.append(QPointF(*raw_coords[index]))
+            self.marked_dists = temp_dists
+            refresh = True
+        # Corner nodes
+        if temp_corners is not None and self.map_data.corners != temp_corners:
+            self.map_data.corners = temp_corners
+            refresh = True
+        if refresh:
+            self.update()
 
     def set_context_menu(self):
         """Set context menu"""
@@ -441,10 +447,12 @@ class MapView(QWidget):
 
         if map_data.is_valid():
             self.map_length = map_data.dists[-1][0]
+            self.map_filepath = filepath
             self.map_filename = filename
             self.create_map_path(map_data.coords, map_data.sectors)
         else:
             self.map_length = 0
+            self.map_filepath = ""
             self.map_filename = ""
             msg_text = (
                 "Unable to load track map file from<br>"
@@ -690,6 +698,8 @@ class MapView(QWidget):
         """Draw corner number"""
         raw_corners = self.map_data.corners
         if self.ecfg["show_corner_number"] and raw_corners:
+            raw_coords = self.map_data.coords
+            raw_dists = self.map_data.dists
             if self.ecfg["show_dark_background"]:
                 font_color = self.ecfg["font_color_light"]
             else:
@@ -697,8 +707,6 @@ class MapView(QWidget):
             self.pen.setColor(font_color)
             painter.setFont(self.font_corner)
             painter.setPen(self.pen)
-            raw_coords = self.map_data.coords
-            raw_dists = self.map_data.dists
             end_node = len(raw_coords) - 1
             font_size = self.font_corner.pixelSize()
             text_width = font_size * 2

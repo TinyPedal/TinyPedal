@@ -6,6 +6,11 @@ WIP
 * Track Map Viewer
   - Now supports click and drag for moving map view.
   - Added "Reset Map View" and "Reset Map Zoom" options to right-click context menu.
+  - Added "show_corner_number" option, which shows corner number if available. Corner number can be edited via the new "Track Corner Editor".
+
+* [New]Track Corner Editor
+  - Add "Track Corner Editor" to "Tools" menu in main window for editing track corner number.
+    Note, corner number can only be added and saved to existing track map file.
 
 * Lap time history Widget
   - Added "show_stint_average" option (requested by user "owral1"), which show average lap data from current stint. Note, first lap of the stint is always excluded from average calculation. All average readings reset after a new stint started. Lap time delta column shows average delta lap time against recent best lap time from current stint.

@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 def string_pair_to_int(string: str) -> tuple[int, int]:
     """Convert string pair "x,y" to int list"""
     value = string.split(",")
-    return int(value[0]), int(value[1])
+    return int(float(value[0])), int(float(value[1]))
 
 
 def string_pair_to_float(string: str) -> tuple[float, float]:
@@ -151,6 +151,7 @@ def save_track_map_file(
     view_box: str,
     raw_coords: tuple,
     raw_dists: tuple,
+    raw_corners: tuple,
     sector_index: tuple,
     decimals: int,
     extension: str = FILE.EXT_SVG,
@@ -161,6 +162,8 @@ def save_track_map_file(
     # Convert to svg coordinates
     map_coords = coords_to_points(raw_coords, decimals)
     map_dists = coords_to_points(raw_dists, decimals)
+    if raw_corners:
+        map_corners = coords_to_points(raw_corners, 0)
     # Save svg
     full_filename = f"{filepath}{filename}{extension}"
     with open(full_filename, "w", encoding="utf-8", newline=DATA.CRLF) as svgfile:
@@ -181,6 +184,10 @@ def save_track_map_file(
         # SVG distance elevation coordinates
         writer("\t<!-- Raw distance reference points -->\n")
         writer(f'\t<polyline id="dist" fill="none" stroke="none" stroke-width="0" points="{map_dists}"/>\n')
+        # SVG corner distance points (optional)
+        if raw_corners:
+            writer("\t<!-- Corner distance reference points -->\n")
+            writer(f'\t<polyline id="corner" fill="none" stroke="none" stroke-width="0" points="{map_corners}"/>\n')
         # SVG end tag
         writer("</svg>\n")
         logger.info("USERDATA: %s%s saved", filename, extension)
