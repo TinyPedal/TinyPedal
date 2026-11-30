@@ -49,7 +49,7 @@ class UIScaler:
         return round(cls.FONT_PIXEL_SCALED * scale)
 
     @classmethod
-    def pixel(cls, pixel: int):
+    def pixel(cls, pixel: int) -> int:
         """Scale pixel size by base font DPI scale"""
         return round(cls.FONT_DPI_SCALE * pixel)
 

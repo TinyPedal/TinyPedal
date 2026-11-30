@@ -25,7 +25,7 @@ from __future__ import annotations
 import os
 
 from PySide2.QtCore import QPoint, QPointF, QRect, Qt
-from PySide2.QtGui import QPainter, QPainterPath, QPen
+from PySide2.QtGui import QFont, QPainter, QPainterPath, QPen
 from PySide2.QtWidgets import (
     QAbstractSpinBox,
     QDoubleSpinBox,
@@ -121,6 +121,14 @@ class MapView(QWidget):
         super().__init__(parent)
         self.ecfg = cfg.user.config["track_map_viewer"]
 
+        # Font
+        font_corner = self.font()
+        font_corner.setHintingPreference(QFont.PreferNoHinting)
+        font_corner.setPixelSize(40)
+        font_corner.setWeight(QFont.Bold)
+        font_corner.setItalic(True)
+        self.font_corner = font_corner
+
         # Style
         self.load_config(False)
         self.pen = QPen()
@@ -130,6 +138,7 @@ class MapView(QWidget):
         # Map data
         self.map_data = MapCoords()
         self.map_path = MapPath()
+        self.corner_dists = []  # (distance (m), is left side)
 
         self.map_filename = ""
         self.map_length = 0
@@ -361,6 +370,7 @@ class MapView(QWidget):
             "show_curve_info",
             "show_slope_info",
             None,
+            "show_corner_number",
             "show_center_mark",
             "show_distance_circle",
             "show_osculating_circle",
@@ -488,7 +498,7 @@ class MapView(QWidget):
             raw_coords[node_a],  # point a
             raw_coords[node_b],  # point b
             1.57079633,  # 90 degree rotation
-            length
+            length,
         )
         sector_path.moveTo(pos_x1, pos_y1)
         sector_path.lineTo(pos_x2, pos_y2)
@@ -572,6 +582,7 @@ class MapView(QWidget):
         self.draw_osculating_circle(painter, arc_radius, point_arc_center, point_one, point_end)
         self.draw_curve(painter, curve_section)
         self.draw_marked_coords(painter)
+        self.draw_corner_number(painter, self.map_length)
 
         painter.resetTransform()
 
@@ -580,7 +591,7 @@ class MapView(QWidget):
 
         # Draw info
         self.update_info_rect(painter)
-        self.draw_map_info(painter, len(raw_coords))
+        self.draw_map_info(painter, len(raw_coords), self.map_length)
         self.draw_curve_info(painter, curve_length, arc_radius, arc_angle, curve_desc, length_desc)
         self.draw_slope_info(painter, slope_percent, slope_angle, slope_delta, slope_desc)
         self.draw_position_info(painter, pos_x, pos_y, pos_z, pos_dist, map_seek_index)
@@ -675,6 +686,49 @@ class MapView(QWidget):
                         circle_radius * 2,
                     )
 
+    def draw_corner_number(self, painter: QPainter, map_length: float):
+        """Draw corner number"""
+        if self.ecfg["show_corner_number"] and self.corner_dists:
+            if self.ecfg["show_dark_background"]:
+                font_color = self.ecfg["font_color_light"]
+            else:
+                font_color = self.ecfg["font_color_dark"]
+            self.pen.setColor(font_color)
+            painter.setFont(self.font_corner)
+            painter.setPen(self.pen)
+            raw_coords = self.map_data.coords
+            raw_dists = self.map_data.dists
+            end_node = len(raw_coords) - 1
+            font_size = self.font_corner.pixelSize()
+            text_width = font_size * 2
+            for index, (pos_dist, left_side) in enumerate(self.corner_dists):
+                if pos_dist >= map_length:
+                    continue
+                dist_index = calc.binary_search_higher_column(raw_dists, pos_dist, 0, end_node)
+                next_index = dist_index + 1
+                if next_index > end_node:
+                    next_index = 0
+                pos_x1, pos_y1, pos_x2, pos_y2 = calc.line_intersect_coords(
+                    raw_coords[dist_index],  # point a
+                    raw_coords[next_index],  # point b
+                    1.57079633,  # 90 degree rotation
+                    font_size,
+                )
+                if left_side:
+                    pos_x, pos_y = pos_x2, pos_y2
+                else:
+                    pos_x, pos_y = pos_x1, pos_y1
+                painter.drawText(
+                    pos_x - font_size,
+                    pos_y - font_size,
+                    text_width,
+                    text_width,
+                    Qt.AlignCenter,
+                    f"{index}",
+                )
+            # Reset font
+            painter.setFont(self.font())
+
     def draw_center_mark(self, painter: QPainter, yaw_radians: float):
         """Draw center mark"""
         if self.ecfg["show_center_mark"]:
@@ -704,12 +758,12 @@ class MapView(QWidget):
         self.pen.setColor(font_color)
         painter.setPen(self.pen)
 
-    def draw_map_info(self, painter: QPainter, total_nodes: int):
+    def draw_map_info(self, painter: QPainter, total_nodes: int, map_length: float):
         """Draw map info"""
         if self.ecfg["show_map_info"]:
             painter.drawText(
                 self.rect_info, Qt.AlignRight,
-                f"{self.map_length:.3f}m ({total_nodes} nodes)"
+                f"{map_length:.3f}m ({total_nodes} nodes)"
             )
 
     def draw_curve_info(
