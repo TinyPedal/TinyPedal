@@ -206,9 +206,10 @@ def record_track_map(output: MappingInfo, filepath: str, min_node_distance: floa
                 continue
 
             # Load map file
-            temp_data.coords, temp_data.dists, temp_data.sectors = load_track_map_file(
+            temp_data = load_track_map_file(
                 filepath=filepath,
                 filename=filename,
+                map_data=temp_data,
             )
             if temp_data.is_valid():
                 output.coordinates = temp_data.coords

@@ -125,6 +125,7 @@ GLOBAL_DEFAULT = {
         "show_corner_number": True,
         "inner_margin": 6,
         "position_increment_step": 5,
+        "corner_number_font_size": 40,
         "font_color_light": "#CCCCCC",
         "background_color_light": "#FFFFFF",
         "font_color_dark": "#333333",

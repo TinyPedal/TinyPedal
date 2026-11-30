@@ -124,7 +124,6 @@ class MapView(QWidget):
         # Font
         font_corner = self.font()
         font_corner.setHintingPreference(QFont.PreferNoHinting)
-        font_corner.setPixelSize(40)
         font_corner.setWeight(QFont.Bold)
         font_corner.setItalic(True)
         self.font_corner = font_corner
@@ -138,7 +137,6 @@ class MapView(QWidget):
         # Map data
         self.map_data = MapCoords()
         self.map_path = MapPath()
-        self.corner_dists = []  # (distance (m), is left side)
 
         self.map_filename = ""
         self.map_length = 0
@@ -188,6 +186,7 @@ class MapView(QWidget):
 
     def load_config(self, is_reload: bool = True):
         """Load config"""
+        self.font_corner.setPixelSize(max(self.ecfg["corner_number_font_size"], 1))
         self.distance_circle_radius = [
             self.ecfg[f"distance_circle_{idx}_radius"] for idx in range(10)
         ]
@@ -434,15 +433,16 @@ class MapView(QWidget):
             QMessageBox.warning(self, "Error", msg_text)
             return
 
-        self.map_data.coords, self.map_data.dists, self.map_data.sectors = load_track_map_file(
+        map_data = load_track_map_file(
             filepath=filepath,
             filename=filename,
+            map_data=self.map_data,
         )
 
-        if self.map_data.is_valid():
-            self.map_length = self.map_data.dists[-1][0]
+        if map_data.is_valid():
+            self.map_length = map_data.dists[-1][0]
             self.map_filename = filename
-            self.create_map_path(self.map_data.coords, self.map_data.sectors)
+            self.create_map_path(map_data.coords, map_data.sectors)
         else:
             self.map_length = 0
             self.map_filename = ""
@@ -688,7 +688,8 @@ class MapView(QWidget):
 
     def draw_corner_number(self, painter: QPainter, map_length: float):
         """Draw corner number"""
-        if self.ecfg["show_corner_number"] and self.corner_dists:
+        raw_corners = self.map_data.corners
+        if self.ecfg["show_corner_number"] and raw_corners:
             if self.ecfg["show_dark_background"]:
                 font_color = self.ecfg["font_color_light"]
             else:
@@ -701,7 +702,7 @@ class MapView(QWidget):
             end_node = len(raw_coords) - 1
             font_size = self.font_corner.pixelSize()
             text_width = font_size * 2
-            for index, (pos_dist, left_side) in enumerate(self.corner_dists):
+            for corner_number, (pos_dist, align_left) in enumerate(raw_corners, 1):
                 if pos_dist >= map_length:
                     continue
                 dist_index = calc.binary_search_higher_column(raw_dists, pos_dist, 0, end_node)
@@ -714,7 +715,7 @@ class MapView(QWidget):
                     1.57079633,  # 90 degree rotation
                     font_size,
                 )
-                if left_side:
+                if align_left:
                     pos_x, pos_y = pos_x2, pos_y2
                 else:
                     pos_x, pos_y = pos_x1, pos_y1
@@ -724,7 +725,7 @@ class MapView(QWidget):
                     text_width,
                     text_width,
                     Qt.AlignCenter,
-                    f"{index}",
+                    f"{corner_number}",
                 )
             # Reset font
             painter.setFont(self.font())

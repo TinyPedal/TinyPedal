@@ -73,13 +73,15 @@ class MapCoords:
     """Map coords data
 
     Attributes:
-        coords: x,y coordinates list.
-        dists: distance,elevation list.
+        coords: (x, y) coordinates list.
+        dists: (distance, elevation) list.
+        corners: (corner distance, align left) list, optional.
         sectors: sector node index reference list.
     """
 
     coords: tuple[tuple[float, float], ...] = ()
     dists: tuple[tuple[float, float], ...] = ()
+    corners: tuple[tuple[int, int], ...] = ()
     sectors: tuple[int, ...] = ()
 
     def is_valid(self) -> bool:
