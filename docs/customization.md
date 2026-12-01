@@ -302,6 +302,8 @@ Checkpoints data is a `CSV` file (same format as track notes) with `distance` co
 
 To allow `auto checkpoints loading` function to work, checkpoints file name must match same track map file name.
 
+Checkpoint at start line (`0` distance) or beyond track length is set at finish line (track length), as start line is only crossed at end of lap.
+
 If a track has no checkpoints file, no checkpoint is calculated, unless `default_checkpoint_splits` option is set in [Sectors Module](#sectors-module).
 
 [**`Back to Top`**](#)

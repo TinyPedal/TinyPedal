@@ -606,7 +606,8 @@ class TrackNotesEditor(BaseEditor):
         track_name, extension = os.path.splitext(filename)
         if extension == FILE.EXT_TPCP and is_session_track(track_name):
             positions, names = split_checkpoints(
-                (note[COLUMN_DISTANCE], note[COLUMN_CHECKPOINT]) for note in output_notes
+                ((note[COLUMN_DISTANCE], note[COLUMN_CHECKPOINT]) for note in output_notes),
+                api.read.lap.track_length(),
             )
             minfo.checkpoint.names = names
             minfo.checkpoint.positions = positions

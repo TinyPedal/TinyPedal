@@ -38,9 +38,12 @@ logger = logging.getLogger(__name__)
 
 
 def split_checkpoints(
-    checkpoints: Iterable[tuple[float, str]], decimals: int = 2
+    checkpoints: Iterable[tuple[float, str]], track_length: float = 0.0, decimals: int = 2
 ) -> tuple[tuple[float, ...], tuple[str, ...]]:
     """Sort checkpoints by position, remove duplicates & negative values
+
+    Checkpoint at start line (zero) or beyond track length is set at finish line (track length),
+    as start line is only crossed at end of lap.
 
     Returns:
         Checkpoint positions, and checkpoint names (same order as positions).
@@ -48,13 +51,15 @@ def split_checkpoints(
     temp = {}
     for pos, name in checkpoints:
         if pos >= 0:
+            if track_length > 0 and (pos == 0 or pos > track_length):
+                pos = track_length
             temp.setdefault(round(pos, decimals), name)
     positions = tuple(sorted(temp))
     return positions, tuple(temp[pos] for pos in positions)
 
 
 def load_checkpoints_file(
-    filepath: str, filename: str, extension: str = FILE.EXT_TPCP
+    filepath: str, filename: str, track_length: float = 0.0, extension: str = FILE.EXT_TPCP
 ) -> tuple[tuple[float, ...], tuple[str, ...]]:
     """Load checkpoints file (*.tpcp)
 
@@ -70,5 +75,6 @@ def load_checkpoints_file(
     if notes_parsed is None:
         return (), ()
     return split_checkpoints(
-        (note[COLUMN_DISTANCE], note.get(COLUMN_CHECKPOINT, "")) for note in notes_parsed[0]
+        ((note[COLUMN_DISTANCE], note.get(COLUMN_CHECKPOINT, "")) for note in notes_parsed[0]),
+        track_length,
     )
