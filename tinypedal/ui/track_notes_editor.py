@@ -202,8 +202,20 @@ class TrackNotesEditor(BaseEditor):
         self.button_showmap.setChecked(True)
         self.button_showmap.clicked.connect(self.toggle_trackmap_panel)
 
-        button_add = CompactButton("Add")
-        button_add.clicked.connect(self.add_notes)
+        # Add menu
+        add_menu = QMenu(self)
+
+        add_empty = add_menu.addAction("Empty")
+        add_empty.triggered.connect(self.add_notes)
+
+        add_frommap = add_menu.addAction("From Map")
+        add_frommap.triggered.connect(self.add_notes_from_map)
+
+        add_fromtele = add_menu.addAction("From Telemetry")
+        add_fromtele.triggered.connect(self.add_notes_from_tele)
+
+        button_add = CompactButton("Add", has_menu=True)
+        button_add.setMenu(add_menu)
 
         button_sort = CompactButton("Sort")
         button_sort.clicked.connect(self.sort_notes)
@@ -435,6 +447,22 @@ class TrackNotesEditor(BaseEditor):
         row_index = self.table_notes.rowCount()
         self.add_table_row(row_index)
         self.table_notes.setCurrentCell(row_index, 0)
+
+    def add_notes_from_map(self):
+        """Add new notes entry at selected map position"""
+        self.add_notes_at(float(self.trackmap.map_seek_dist))
+
+    def add_notes_from_tele(self):
+        """Add new notes entry at current vehicle position"""
+        self.add_notes_at(api.read.lap.distance())
+
+    def add_notes_at(self, position: float):
+        """Add new notes entry at position"""
+        row_index = self.table_notes.rowCount()
+        self.add_table_row(row_index, {COLUMN_DISTANCE: round(position, self.decimals)})
+        self.table_notes.setCurrentCell(row_index, 0)
+        self.set_modified()
+        self.mark_positions_on_map()
 
     def insert_notes(self, row_offset: int = 0):
         """Insert new notes entry"""

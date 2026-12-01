@@ -1579,7 +1579,7 @@ To edit metadata info, click `Info`. Metadata info provides optional info to not
 
 To set `distance` (position) value, first select one cell from `distance` column, then click `Set Pos` and click either `From Map` or `From Telemetry`. Note, `From Map` retrieves `distance` data from track map that opened in `Track Map Viewer`; `From Telemetry` retrieves `distance` data from current on-track vehicle position.
 
-To add a note line, click `Add`, which adds a new note line at the end of notes table.
+To add a note line, click `Add` and select `Empty`, which adds a new note line at the end of notes table. Select `From Map` to add a new note line at selected position from `Track Map Viewer`, or `From Telemetry` to add a new note line at current on-track vehicle position.
 
 To insert a note line above or below selected note line, right-click on selected note line and click `Insert Row Above` or `Insert Row Below` from context menu.
 
