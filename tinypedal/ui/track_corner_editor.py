@@ -35,8 +35,6 @@ from PySide2.QtWidgets import (
 )
 
 from .. import api
-from .. import calculation as calc
-from ..userfile.track_map import save_track_map_file
 from ._common import (
     BaseEditor,
     BatchOffset,
@@ -150,15 +148,15 @@ class TrackCornerEditor(BaseEditor):
         button_close.clicked.connect(self.close)
 
         layout_top = QHBoxLayout()
-        layout_top.addWidget(button_delete)
+        layout_top.addWidget(button_setpos)
         layout_top.addWidget(button_offset)
         layout_top.addStretch(1)
         layout_top.addWidget(button_save)
 
         layout_button = QHBoxLayout()
-        layout_button.addWidget(button_setpos)
         layout_button.addWidget(button_add)
         layout_button.addWidget(button_sort)
+        layout_button.addWidget(button_delete)
         layout_button.addStretch(1)
         layout_button.addWidget(button_close)
 
@@ -304,23 +302,9 @@ class TrackCornerEditor(BaseEditor):
     def saving(self):
         """Save corners data"""
         self.sort_corners()
-        temp_data = self.trackmap.map_data
-        filepath = self.trackmap.map_filepath
-        filename = self.trackmap.map_filename
-        if not (filepath and filename):
+        if not self.trackmap.save_trackmap():
             QMessageBox.warning(self, "Error", "Track map is not loaded.")
             return
-
-        save_track_map_file(
-            filepath=filepath,
-            filename=filename,
-            view_box=calc.svg_view_box(temp_data.coords, 20),
-            raw_coords=temp_data.coords,
-            raw_dists=temp_data.dists,
-            raw_corners=temp_data.corners,
-            sector_index=temp_data.sectors,
-            decimals=4,
-        )
 
         self.set_unmodified()
         msg_text = f"Track corner number saved for:<br><b>{self.trackmap.map_filename}</b>"

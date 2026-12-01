@@ -46,7 +46,7 @@ from .. import calculation as calc
 from .. import cfg, state
 from ..constant import CONFIG, FILE
 from ..module_info import MapCoords
-from ..userfile.track_map import load_track_map_file
+from ..userfile.track_map import load_track_map_file, save_track_map_file
 from ._common import BaseDialog, CompactButton, UIScaler
 from .config import UserConfig
 
@@ -466,6 +466,25 @@ class MapView(QWidget):
         self.reset_map_zoom()
         self.update()
         self.reloaded.emit(True)
+
+    def save_trackmap(self) -> bool:
+        """Save trackmap"""
+        filepath = self.map_filepath
+        filename = self.map_filename
+        if not (filepath and filename):
+            return False
+        temp_data = self.map_data
+        save_track_map_file(
+            filepath=filepath,
+            filename=filename,
+            view_box=calc.svg_view_box(temp_data.coords, 20),
+            raw_coords=temp_data.coords,
+            raw_dists=temp_data.dists,
+            raw_corners=temp_data.corners,
+            sector_index=temp_data.sectors,
+            decimals=4,
+        )
+        return True
 
     def create_map_path(self, raw_coords: tuple, sectors_index: tuple):
         """Create map path"""
