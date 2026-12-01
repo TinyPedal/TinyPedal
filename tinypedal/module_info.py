@@ -565,8 +565,14 @@ class CheckpointInfo:
         deltaSpeedBest: speed difference against all-time best lap (m/s).
         deltaTimeSession: time difference against session best lap (seconds).
         deltaSpeedSession: speed difference against session best lap (m/s).
+        deltaTimeStint: time difference against stint best lap (seconds).
+        deltaSpeedStint: speed difference against stint best lap (m/s).
+        deltaTimeLast: time difference against last lap (seconds).
+        deltaSpeedLast: speed difference against last lap (m/s).
         hasBest: whether all-time best lap reference is available.
         hasSession: whether session best lap reference is available.
+        hasStint: whether stint best lap reference is available.
+        hasLast: whether last lap reference is available.
     """
 
     trackName: str = ""
@@ -581,8 +587,14 @@ class CheckpointInfo:
     deltaSpeedBest: float = 0.0
     deltaTimeSession: float = 0.0
     deltaSpeedSession: float = 0.0
+    deltaTimeStint: float = 0.0
+    deltaSpeedStint: float = 0.0
+    deltaTimeLast: float = 0.0
+    deltaSpeedLast: float = 0.0
     hasBest: bool = False
     hasSession: bool = False
+    hasStint: bool = False
+    hasLast: bool = False
 
 
 @slotclass

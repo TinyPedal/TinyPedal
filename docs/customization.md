@@ -1838,7 +1838,7 @@ Enable notes module.
 ## Sectors module
 **This module provides sectors timing and checkpoint data.**
 
-For checkpoints, this module records distance, lap time, and speed samples of current lap, and keeps session best lap and all-time best lap as reference for [Checkpoint](#checkpoint) Widget. All-time best lap is saved as [Checkpoint Best](#checkpoint-best) file per `track and vehicle class`. Invalid lap, pit-in/out laps are excluded from reference. Checkpoint positions are loaded from [Checkpoints](#checkpoints) file of current track, or default sector checkpoints if file not found. Checkpoint at finish line compares lap time and finish line speed.
+For checkpoints, this module records distance, lap time, and speed samples of current lap, and keeps all-time best, session best, stint best and last lap as reference for [Checkpoint](#checkpoint) Widget. All-time best lap is saved as [Checkpoint Best](#checkpoint-best) file per `track and vehicle class`. Invalid lap, pit-in/out laps are excluded from reference. Checkpoint positions are loaded from [Checkpoints](#checkpoints) file of current track, or default sector checkpoints if file not found. Checkpoint at finish line compares lap time and finish line speed.
 
     module_sectors
 Enable sectors module.
@@ -2190,7 +2190,7 @@ Checkpoints can be created with [Track Notes Editor](#track-notes-editor). Note,
 0 = vertical layout, 1 = horizontal layout.
 
     checkpoint_reference_lap
-Set reference lap that checkpoint time & speed are compared against. Available reference: `All Time Best` (all-time best lap of current track & vehicle class), `Session Best` (best lap of current session). Default is `All Time Best`. Reference lap can also be cycled with `cycle_checkpoint_reference_lap` [Hotkey](#hotkey).
+Set reference lap that checkpoint time & speed are compared against. Available reference: `All Time Best` (all-time best lap of current track & vehicle class), `Session Best` (best lap of current session), `Stint Best` (best lap of current stint, reset when vehicle stopped in pit), `Last Lap` (last valid lap). Default is `All Time Best`. Reference lap can also be cycled with `cycle_checkpoint_reference_lap` [Hotkey](#hotkey).
 
     display_duration
 Set display duration (in seconds) after passing a checkpoint. Widget is hidden after display duration ends. Default is `3` seconds. Set to `0` to keep last checkpoint info visible. Note, widget is always visible while overlay is unlocked, for easier positioning.

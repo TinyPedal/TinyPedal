@@ -225,7 +225,7 @@ FONT_WEIGHT_MAP = MappingProxyType({
 CHOICE_COMMON = MappingProxyType({
     CFG_API_NAME: API.MAP_ALIAS.keys(),
     CFG_CHARACTER_ENCODING: ("UTF-8", "ISO-8859-1"),
-    CFG_CHECKPOINT_REFERENCE_LAP: ("All Time Best", "Session Best"),
+    CFG_CHECKPOINT_REFERENCE_LAP: ("All Time Best", "Session Best", "Stint Best", "Last Lap"),
     CFG_DELTABEST_SOURCE: ("Best", "Session", "Stint", "Last"),
     CFG_FONT_WEIGHT: tuple(FONT_WEIGHT_MAP),
     CFG_TARGET_LAPTIME: ("Theoretical", "Personal"),

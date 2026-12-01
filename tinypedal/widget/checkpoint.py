@@ -26,6 +26,13 @@ from .. import api, minfo, overlay_signal
 from ..units import set_unit_speed
 from ._base import Overlay
 
+REFERENCE_LAP = {  # reference lap option, checkpoint output name suffix
+    "All Time Best": "Best",
+    "Session Best": "Session",
+    "Stint Best": "Stint",
+    "Last Lap": "Last",
+}
+
 
 class Realtime(Overlay):
     """Draw widget"""
@@ -55,14 +62,10 @@ class Realtime(Overlay):
         self.time_prefix = self.wcfg["time_delta_prefix"]
         self.speed_prefix = self.wcfg["speed_delta_prefix"]
 
-        if self.wcfg["checkpoint_reference_lap"] == "Session Best":
-            self.source_time = "deltaTimeSession"
-            self.source_speed = "deltaSpeedSession"
-            self.source_valid = "hasSession"
-        else:
-            self.source_time = "deltaTimeBest"
-            self.source_speed = "deltaSpeedBest"
-            self.source_valid = "hasBest"
+        reference = REFERENCE_LAP.get(self.wcfg["checkpoint_reference_lap"], "Best")
+        self.source_time = f"deltaTime{reference}"
+        self.source_speed = f"deltaSpeed{reference}"
+        self.source_valid = f"has{reference}"
 
         # Delta style (fg, bg): 0 gain, 1 loss, 2 no reference
         self.time_color = self.set_delta_color("time")

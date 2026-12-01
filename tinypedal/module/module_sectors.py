@@ -209,7 +209,7 @@ def calc_checkpoint(
     """Calculate checkpoint data
 
     Records current lap trace (distance, lap time, speed),
-    keeps session best & all-time best lap trace as reference,
+    keeps all-time best, session best, stint best & last lap trace as reference,
     and compares against reference when crossing each checkpoint.
     """
     last_reset = None  # reset check
@@ -217,6 +217,9 @@ def calc_checkpoint(
     last_session_id = ("", -1, -1, -1)
     trace_session = TRACE_DEFAULT
     laptime_session_best = 0.0
+    trace_stint = TRACE_DEFAULT
+    laptime_stint_best = 0.0
+    trace_prev = TRACE_DEFAULT  # last valid lap
 
     while True:
         reset = yield None
@@ -236,6 +239,9 @@ def calc_checkpoint(
             if not is_same_session(combo_name, session_id, last_session_id):
                 trace_session = TRACE_DEFAULT
                 laptime_session_best = 0.0
+                trace_stint = TRACE_DEFAULT
+                laptime_stint_best = 0.0
+                trace_prev = TRACE_DEFAULT
                 last_session_id = (combo_name, *session_id)
 
             # Load all-time best trace
@@ -264,6 +270,8 @@ def calc_checkpoint(
             output.index = -1
             output.hasBest = laptime_best > 0
             output.hasSession = laptime_session_best > 0
+            output.hasStint = laptime_stint_best > 0
+            output.hasLast = len(trace_prev) > 1
 
             # Recording
             recording = False
@@ -290,6 +298,12 @@ def calc_checkpoint(
         is_pit_lap |= in_pits
         track_length = api.read.lap.track_length()
 
+        # Reset stint best if in pit and stopped
+        if in_pits and output.hasStint and speed < 0.1:
+            trace_stint = TRACE_DEFAULT
+            laptime_stint_best = 0.0
+            output.hasStint = False
+
         # Default sector checkpoints (S1, S2, finish line)
         if output.isDefault:
             # From track map sector marks
@@ -311,6 +325,8 @@ def calc_checkpoint(
                     output.positions = sort_checkpoints((*output.positions, pos_curr))
                 last_sector = sector
 
+        references = trace_best, trace_session, trace_stint, trace_prev
+
         # Finish line crossing (lap distance wrapped to start)
         if (
             0 <= pos_curr < MAX_POSITION_STEP
@@ -325,7 +341,7 @@ def calc_checkpoint(
                 laptime_checkpoint = laptime_last_pos + (pos_checkpoint - pos_last) / avg_speed
                 update_crossing(
                     output, next_index, pos_checkpoint, laptime_checkpoint,
-                    speed_last_pos, trace_best, trace_session, recording,
+                    speed_last_pos, references, recording,
                 )
                 next_index += 1
             pos_last = 0.0
@@ -377,7 +393,7 @@ def calc_checkpoint(
                         pos_checkpoint, pos_last, speed_last_pos, pos_curr, speed)
                     update_crossing(
                         output, next_index, pos_checkpoint, laptime_checkpoint,
-                        speed_checkpoint, trace_best, trace_session, recording,
+                        speed_checkpoint, references, recording,
                     )
                     next_index += 1
 
@@ -418,6 +434,14 @@ def calc_checkpoint(
                     laptime_session_best = laptime_last
                     trace_session = trace_last
                     output.hasSession = True
+                # Update stint best
+                if not output.hasStint or laptime_stint_best > laptime_last:
+                    laptime_stint_best = laptime_last
+                    trace_stint = trace_last
+                    output.hasStint = True
+                # Update last lap
+                trace_prev = trace_last
+                output.hasLast = True
                 validating = 0.0
 
 
@@ -427,22 +451,39 @@ def update_crossing(
     position: float,
     laptime: float,
     speed: float,
-    trace_best: tuple,
-    trace_session: tuple,
+    references: tuple[tuple, tuple, tuple, tuple],
     valid: bool,
 ):
     """Update checkpoint crossing output
 
+    Args:
+        references: all-time best, session best, stint best, last lap trace.
+
     Crossing is only valid (comparable) if current lap started from start line,
     for example, out lap from pit or teleported lap is not comparable.
     """
+    trace_best, trace_session, trace_stint, trace_last = references
     if output.hasBest:
-        output.deltaTimeBest = calc.delta_telemetry(trace_best, position, laptime, True, 0, 1)
-        output.deltaSpeedBest = calc.delta_telemetry(trace_best, position, speed, True, 0, 2)
+        output.deltaTimeBest, output.deltaSpeedBest = calc_delta(
+            trace_best, position, laptime, speed)
     if output.hasSession:
-        output.deltaTimeSession = calc.delta_telemetry(trace_session, position, laptime, True, 0, 1)
-        output.deltaSpeedSession = calc.delta_telemetry(trace_session, position, speed, True, 0, 2)
+        output.deltaTimeSession, output.deltaSpeedSession = calc_delta(
+            trace_session, position, laptime, speed)
+    if output.hasStint:
+        output.deltaTimeStint, output.deltaSpeedStint = calc_delta(
+            trace_stint, position, laptime, speed)
+    if output.hasLast:
+        output.deltaTimeLast, output.deltaSpeedLast = calc_delta(
+            trace_last, position, laptime, speed)
     output.crossedValid = valid
     output.index = index
     output.crossedElapsed = api.read.timing.elapsed()
     output.crossedCount += 1
+
+
+def calc_delta(trace: tuple, position: float, laptime: float, speed: float) -> tuple[float, float]:
+    """Calculate time & speed delta against reference trace at position"""
+    return (
+        calc.delta_telemetry(trace, position, laptime, True, 0, 1),
+        calc.delta_telemetry(trace, position, speed, True, 0, 2),
+    )
