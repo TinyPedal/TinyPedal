@@ -4716,6 +4716,9 @@ Show start line mark.
     show_sector_line
 Show sector line mark.
 
+    show_checkpoint_line
+Show checkpoint line mark at each checkpoint position of current track, see [Checkpoints](#checkpoints). Note, [Sectors Module](#sectors-module) must be enabled for loading checkpoints.
+
     show_corner_number
 Show track corner number. Corner number can be edited via [Track Corner Editor](#track-corner-editor).
 

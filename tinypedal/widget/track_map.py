@@ -140,7 +140,7 @@ class Realtime(Overlay):
     def timerEvent(self, event):
         """Update when vehicle on track"""
         # Map
-        modified = minfo.mapping.lastModified
+        modified = minfo.mapping.lastModified, minfo.checkpoint.positions
         self.update_map(modified)
 
         # Vehicles
@@ -341,8 +341,34 @@ class Realtime(Overlay):
                     self.area_size * 0.5
                 )
 
+        if self.wcfg["show_checkpoint_line"]:
+            self.draw_checkpoint_line(painter, pen)
+
         if self.wcfg["show_corner_number"]:
             self.draw_corner_number(painter)
+
+    def draw_checkpoint_line(self, painter, pen):
+        """Draw checkpoint line (from checkpoints file)"""
+        scaled_coords = self.map_scaled
+        raw_dists = minfo.mapping.elevations
+        positions = minfo.checkpoint.positions
+        if scaled_coords and raw_dists and positions:
+            pen.setWidth(self.wcfg["checkpoint_line_width"])
+            pen.setColor(self.wcfg["checkpoint_line_color"])
+            painter.setPen(pen)
+            end_node = len(scaled_coords) - 1
+            for pos_dist in positions:
+                dist_index = calc.binary_search_higher_column(raw_dists, pos_dist, 0, end_node)
+                next_index = dist_index + 1
+                if next_index > end_node:
+                    next_index = 0
+                pos_x1, pos_y1, pos_x2, pos_y2 = calc.line_intersect_coords(
+                    scaled_coords[dist_index],  # point a
+                    scaled_coords[next_index],  # point b
+                    1.57079633,  # 90 degree rotation
+                    self.wcfg["checkpoint_line_length"]
+                )
+                painter.drawLine(pos_x1, pos_y1, pos_x2, pos_y2)
 
     def draw_corner_number(self, painter):
         """Draw corner number"""
