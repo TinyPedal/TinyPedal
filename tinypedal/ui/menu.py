@@ -595,6 +595,9 @@ class ToolsMenu(QMenu):
         editor_tracknotes = self.addAction("Track Notes Editor")
         editor_tracknotes.triggered.connect(self.open_editor_tracknotes)
 
+        editor_checkpoints = self.addAction("Checkpoint Editor")
+        editor_checkpoints.triggered.connect(self.open_editor_checkpoints)
+
     def open_utility_fuelcalc(self):
         """Fuel calculator"""
         _dialog = FuelCalculator(self._parent)
@@ -653,6 +656,11 @@ class ToolsMenu(QMenu):
     def open_editor_tracknotes(self):
         """Edit track notes"""
         _dialog = TrackNotesEditor(self._parent)
+        _dialog.show()
+
+    def open_editor_checkpoints(self):
+        """Edit checkpoints"""
+        _dialog = TrackNotesEditor(self._parent, checkpoints_mode=True)
         _dialog.show()
 
 

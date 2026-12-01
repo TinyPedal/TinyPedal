@@ -296,7 +296,7 @@ Data recording is handled by [Sectors Module](#sectors-module).
 
 
 ## Checkpoints
-`TinyPedal Checkpoints` data is stored as `TPCP` format (.tpcp extension) under `TinyPedal\checkpoints` folder (default). Checkpoints can be created or edited with [Track Notes Editor](#track-notes-editor) from `Tools` menu in main window.
+`TinyPedal Checkpoints` data is stored as `TPCP` format (.tpcp extension) under `TinyPedal\checkpoints` folder (default). Checkpoints can be created or edited with [Checkpoint Editor](#checkpoint-editor) from `Tools` menu in main window.
 
 Checkpoints data is a `CSV` file (same format as track notes) with `distance` column, which defines track position (in meters) of each checkpoint, and `checkpoint` column, which defines an optional checkpoint name (such as corner or section name) for comment or display in [Checkpoint](#checkpoint) Widget.
 
@@ -1555,7 +1555,7 @@ Set road slope classification by slope percent.
 
 
 ## Track notes editor
-**Track notes editor allows to create and edit track notes, pace notes, or checkpoints, which can be accessed from `Tools` menu in main window.**
+**Track notes editor allows to create and edit track or pace notes, which can be accessed from `Tools` menu in main window.**
 
 Note, by default the editor starts in `Pace Notes` edit mode as displayed in status bar.
 
@@ -1569,8 +1569,6 @@ The editor consists of two panel views:
 The table view consists of multiple columns:
 * `distance` column defines track position (in meters) of a note line.
 
-* `checkpoint` column (in Checkpoints edit mode) defines optional checkpoint name for [Checkpoint](#checkpoint) Widget, such as corner or section name.
-
 * `pace note` column (in Pace Notes edit mode) defines `pace note` name that is used to match pace note sound file name.\
 Note, DO NOT write file extension (format) in `pace note` column. File extension should be set in `Pace Notes` control panel tab from main window.
 
@@ -1583,8 +1581,6 @@ Note, DO NOT write file extension (format) in `pace note` column. File extension
 To create or open pace notes, click `File` and select `New Pace Notes` or `Open Pace Notes`.
 
 To create or open track notes, click `File` and select `New Track Notes` or `Open Track Notes`.
-
-To create or open checkpoints, click `File` and select `New Checkpoints` or `Open Checkpoints`. `New Checkpoints` starts from current checkpoints of current track if available, such as default split checkpoints, see [Checkpoints](#checkpoints). Checkpoints are saved under `checkpoints` user folder (.tpcp extension). If saved file name matches current track map name, checkpoints are applied immediately to [Checkpoint](#checkpoint) Widget.
 
 To save notes file, click `Save`. Note, notes file name should exactly match with track name from track map file name for `auto notes loading` function to work. The editor will try to retrieve track name automatically in an active session, or from an opened track map in `Track Map Viewer`.
 
@@ -1617,6 +1613,21 @@ To highlight a `distance` value on `Track Map Viewer`, right-click on a note lin
 To add tag to specific notes, select one or more notes, right-click and click `Add Tag`, then select a tag name.
 
 To remove all tags from specific notes, select one or more notes, right-click and select `Clear Tag`.
+
+[**`Back to Top`**](#)
+
+
+## Checkpoint editor
+**Checkpoint editor allows to create and edit checkpoints for [Checkpoint](#checkpoint) Widget, which can be accessed from `Tools` menu in main window.**
+
+Checkpoint editor uses same editor as [Track Notes Editor](#track-notes-editor), but only edits [Checkpoints](#checkpoints) files.
+
+The table view consists of multiple columns:
+* `distance` column defines track position (in meters) of a checkpoint.
+
+* `checkpoint` column defines optional checkpoint name, such as corner or section name.
+
+To create or open checkpoints, click `File` and select `New Checkpoints` or `Open Checkpoints`. `New Checkpoints` starts from current checkpoints of current session track if available, such as default split checkpoints. Checkpoints are saved under `checkpoints` user folder (.tpcp extension). If saved file name matches current session track name, checkpoints are applied immediately to [Checkpoint](#checkpoint) Widget.
 
 [**`Back to Top`**](#)
 
