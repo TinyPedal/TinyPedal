@@ -254,7 +254,7 @@ class TrackNotesEditor(BaseEditor):
         layout_editor.setContentsMargins(0, 0, 0, 0)
 
         editor_panel = QFrame(self)
-        editor_panel.setMinimumSize(UIScaler.size(40), UIScaler.size(38))
+        editor_panel.setMinimumSize(UIScaler.size(34), UIScaler.size(38))
         editor_panel.setLayout(layout_editor)
         return editor_panel
 
@@ -331,13 +331,19 @@ class TrackNotesEditor(BaseEditor):
 
     def refresh_table(self, notes_sorted: list[dict]):
         """Refresh notes table"""
+        column_count = len(self.notes_header)
         self.table_notes.setRowCount(0)
-        self.table_notes.setColumnCount(len(self.notes_header))
+        self.table_notes.setColumnCount(column_count)
         self.table_notes.setHorizontalHeaderLabels([h.capitalize() for h in self.notes_header])
-        self.table_notes.horizontalHeader().setSectionResizeMode(0, QHeaderView.Fixed)
-        self.table_notes.setColumnWidth(0, UIScaler.size(6))
-        self.table_notes.horizontalHeader().setSectionResizeMode(3, QHeaderView.Fixed)
-        self.table_notes.setColumnWidth(3, UIScaler.size(3))
+        if column_count > 1:
+            if COLUMN_DISTANCE in self.notes_header:
+                column_index = self.notes_header.index(COLUMN_DISTANCE)
+                self.table_notes.horizontalHeader().setSectionResizeMode(column_index, QHeaderView.Fixed)
+                self.table_notes.setColumnWidth(column_index, UIScaler.size(6))
+        if COLUMN_TAGS in self.notes_header:
+            column_index = self.notes_header.index(COLUMN_TAGS)
+            self.table_notes.horizontalHeader().setSectionResizeMode(column_index, QHeaderView.Fixed)
+            self.table_notes.setColumnWidth(column_index, UIScaler.size(3))
 
         self._verify_enabled = False
         for row_index, note_line in enumerate(notes_sorted):

@@ -427,8 +427,8 @@ def update_class_stats(veh_dataset: list[VehicleData]) -> None:
         data.isClassFastestLastLap = False
         laptime_last = data.lastLapTime
         if laptime_last_fastest > laptime_last > 0:
-                laptime_last_fastest = laptime_last
-                data_fastest = data
+            laptime_last_fastest = laptime_last
+            data_fastest = data
 
     if data_fastest:  # mark for last class
         data_fastest.isClassFastestLastLap = True
