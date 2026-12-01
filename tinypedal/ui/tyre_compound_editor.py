@@ -24,7 +24,6 @@ import logging
 import time
 
 from PySide2.QtWidgets import (
-    QComboBox,
     QHBoxLayout,
     QHeaderView,
     QMessageBox,
@@ -37,7 +36,14 @@ from .. import api, cfg
 from ..constant import CONFIG, HEATMAP
 from ..userfile.heatmap import set_predefined_compound_symbol
 from ..userfile.json_setting import copy_setting
-from ._common import QVAL_COLOR, BaseEditor, CompactButton, TableBatchReplace, UIScaler
+from ._common import (
+    QVAL_COLOR,
+    BaseEditor,
+    CompactButton,
+    NoScrollComboBox,
+    TableBatchReplace,
+    UIScaler,
+)
 from ._option import ColorEdit
 
 HEADER_COMPOUNDS = "Compound name", "Symbol", "Color", "Heatmap name"
@@ -148,7 +154,7 @@ class TyreCompoundEditor(BaseEditor):
     def __add_option_combolist(self, key):
         """Combo droplist string"""
         available_heatmap = cfg.user.heatmap.keys()
-        combo_edit = QComboBox()
+        combo_edit = NoScrollComboBox()
         combo_edit.addItems(available_heatmap)
         if key not in available_heatmap:
             key = HEATMAP.TYRE_DEFAULT

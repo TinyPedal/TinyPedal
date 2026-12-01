@@ -24,7 +24,6 @@ from __future__ import annotations
 
 from PySide2.QtCore import QPoint, Qt
 from PySide2.QtWidgets import (
-    QComboBox,
     QFrame,
     QHBoxLayout,
     QHeaderView,
@@ -43,6 +42,7 @@ from ._common import (
     BatchOffset,
     CompactButton,
     FloatTableItem,
+    NoScrollComboBox,
     UIScaler,
 )
 from .track_map_viewer import MapView
@@ -187,7 +187,7 @@ class TrackCornerEditor(BaseEditor):
         """Add new table row"""
         self._verify_enabled = False
         self.table_corners.insertRow(row_index)
-        combo_edit = QComboBox()
+        combo_edit = NoScrollComboBox()
         combo_edit.addItems(self.corner_align)
         combo_edit.setCurrentText(self.corner_align[not align_left])
         combo_edit.currentTextChanged.connect(self.set_modified)
