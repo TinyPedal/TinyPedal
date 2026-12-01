@@ -277,7 +277,7 @@ class ResetDataMenu(QMenu):
             filepath=cfg.path.checkpoint_best,
             filename=api.read.session.combo_name(),
         ):
-            mctrl.reload("module_checkpoint")
+            mctrl.reload("module_sectors")
 
     def reset_trackmap(self):
         """Reset trackmap data"""

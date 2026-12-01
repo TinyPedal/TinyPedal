@@ -298,7 +298,7 @@ Data recording is handled by [Sectors Module](#sectors-module).
 ## Checkpoint best
 Checkpoint best data is stored as `CSV` format (.checkpoint extension) under `TinyPedal\deltabest` folder (default). Those files can be opened in spreadsheet or notepad programs.
 
-Checkpoint best data stores distance, lap time, and speed samples of all-time best lap per `track and vehicle class`, which is used as reference for [Checkpoint](#checkpoint) Widget. Data recording is handled by [Checkpoint Module](#checkpoint-module).
+Checkpoint best data stores distance, lap time, and speed samples of all-time best lap per `track and vehicle class`, which is used as reference for [Checkpoint](#checkpoint) Widget. Data recording is handled by [Sectors Module](#sectors-module).
 
 [**`Back to Top`**](#)
 
@@ -1590,7 +1590,7 @@ To create or open pace notes, click `File` and select `New Pace Notes` or `Open 
 
 To create or open track notes, click `File` and select `New Track Notes` or `Open Track Notes`.
 
-To create or open checkpoints, click `File` and select `New Checkpoints` or `Open Checkpoints`. `New Checkpoints` starts from current checkpoints of current track, such as default sector checkpoints, see [Checkpoints](#checkpoints). Checkpoints are saved under `checkpoints` user folder (.tpcp extension). If saved file name matches current track name, checkpoints are applied immediately to [Checkpoint Module](#checkpoint-module).
+To create or open checkpoints, click `File` and select `New Checkpoints` or `Open Checkpoints`. `New Checkpoints` starts from current checkpoints of current track, such as default sector checkpoints, see [Checkpoints](#checkpoints). Checkpoints are saved under `checkpoints` user folder (.tpcp extension). If saved file name matches current track name, checkpoints are applied immediately to [Sectors Module](#sectors-module).
 
 To save notes file, click `Save`. Note, notes file name should exactly match with track name from track map file name for `auto notes loading` function to work. The editor will try to retrieve track name automatically in an active session, or from an opened track map in `Track Map Viewer`.
 
@@ -1737,20 +1737,6 @@ Modules provide important data that updated in real-time for other widgets. Widg
 [**`Back to Top`**](#)
 
 
-## Checkpoint module
-**This module provides checkpoint timing and speed difference data.**
-
-This module records distance, lap time, and speed samples of current lap, and keeps session best lap and all-time best lap as reference. All-time best lap is saved as [Checkpoint Best](#checkpoint-best) file per `track and vehicle class`. Invalid lap, pit-in/out laps are excluded from reference. Checkpoint positions are loaded from [Checkpoints](#checkpoints) file of current track, or default sector checkpoints if file not found. Checkpoint at finish line compares lap time and finish line speed.
-
-    module_checkpoint
-Enable checkpoint module.
-
-    minimum_record_distance
-Set minimum recording distance (in meters) between each sample. Default value is `5` meters. Minimum value is limited to `0.1`.
-
-[**`Back to Top`**](#)
-
-
 ## Delta module
 **This module provides deltabest and timing data.**
 
@@ -1848,10 +1834,15 @@ Enable notes module.
 
 
 ## Sectors module
-**This module provides sectors timing data.**
+**This module provides sectors timing and checkpoint data.**
+
+For checkpoints, this module records distance, lap time, and speed samples of current lap, and keeps session best lap and all-time best lap as reference for [Checkpoint](#checkpoint) Widget. All-time best lap is saved as [Checkpoint Best](#checkpoint-best) file per `track and vehicle class`. Invalid lap, pit-in/out laps are excluded from reference. Checkpoint positions are loaded from [Checkpoints](#checkpoints) file of current track, or default sector checkpoints if file not found. Checkpoint at finish line compares lap time and finish line speed.
 
     module_sectors
 Enable sectors module.
+
+    minimum_checkpoint_record_distance
+Set minimum recording distance (in meters) between each checkpoint sample. Default value is `5` meters. Minimum value is limited to `0.1`.
 
 [**`Back to Top`**](#)
 
@@ -2191,7 +2182,7 @@ Set warning threshold for estimated brake lifespan in minutes. Default is `5` la
 ## Checkpoint
 **This widget displays time and speed difference against best lap when passing each checkpoint.**
 
-Checkpoints can be created with [Track Notes Editor](#track-notes-editor). Note, [Checkpoint Module](#checkpoint-module) must be enabled for this widget to work.
+Checkpoints can be created with [Track Notes Editor](#track-notes-editor). Note, [Sectors Module](#sectors-module) must be enabled for this widget to work.
 
     layout
 0 = vertical layout, 1 = horizontal layout.

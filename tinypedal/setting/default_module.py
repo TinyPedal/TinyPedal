@@ -24,12 +24,6 @@ Module key name must match corresponding file name in 'module' folder
 
 
 MODULE_DEFAULT = {
-    "module_checkpoint": {
-        "enable": True,
-        "update_interval": 10,
-        "idle_update_interval": 400,
-        "minimum_record_distance": 5,
-    },
     "module_delta": {
         "enable": True,
         "update_interval": 10,
@@ -78,6 +72,7 @@ MODULE_DEFAULT = {
         "enable": True,
         "update_interval": 10,
         "idle_update_interval": 400,
+        "minimum_checkpoint_record_distance": 5,
     },
     "module_stats": {
         "enable": True,
