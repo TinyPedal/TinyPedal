@@ -1563,7 +1563,7 @@ Set road slope classification by slope percent.
 
 
 ## Track notes editor
-**Track notes editor allows to create and edit track or pace notes, which can be accessed from `Tools` menu in main window.**
+**Track notes editor allows to create and edit track notes, pace notes, or checkpoints, which can be accessed from `Tools` menu in main window.**
 
 Note, by default the editor starts in `Pace Notes` edit mode as displayed in status bar.
 
@@ -1575,7 +1575,7 @@ The editor consists of two panel views:
 * Right panel is the track and pace notes editor, which allows to create, open, and save track or pace notes file.
 
 The table view consists of multiple columns:
-* `distance` column defines track position (in meters) of a note line.
+* `distance` column defines track position (in meters) of a note line. In `Checkpoints` edit mode, this is the only column, and defines track position of each checkpoint for [Checkpoint](#checkpoint) Widget.
 
 * `pace note` column (in Pace Notes edit mode) defines `pace note` name that is used to match pace note sound file name.\
 Note, DO NOT write file extension (format) in `pace note` column. File extension should be set in `Pace Notes` control panel tab from main window.
@@ -1590,6 +1590,7 @@ To create or open pace notes, click `File` and select `New Pace Notes` or `Open 
 
 To create or open track notes, click `File` and select `New Track Notes` or `Open Track Notes`.
 
+To create or open checkpoints, click `File` and select `New Checkpoints` or `Open Checkpoints`. `New Checkpoints` starts from current checkpoints of current track, such as default sector checkpoints, see [Checkpoints](#checkpoints). Checkpoints are saved under `checkpoints` user folder (.tpcp extension). If saved file name matches current track name, checkpoints are applied immediately to [Checkpoint Module](#checkpoint-module).
 
 To save notes file, click `Save`. Note, notes file name should exactly match with track name from track map file name for `auto notes loading` function to work. The editor will try to retrieve track name automatically in an active session, or from an opened track map in `Track Map Viewer`.
 

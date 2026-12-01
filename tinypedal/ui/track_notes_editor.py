@@ -43,11 +43,13 @@ from PySide2.QtWidgets import (
     QVBoxLayout,
 )
 
-from .. import api, cfg
-from ..constant import DATA
+from .. import api, cfg, minfo
+from ..constant import DATA, FILE
+from ..userfile.checkpoint import sort_checkpoints
 from ..userfile.track_notes import (
     COLUMN_DISTANCE,
     COLUMN_TAGS,
+    NOTESTYPE_CHECKPOINT,
     NOTESTYPE_PACE,
     NOTESTYPE_TRACK,
     TAG_PITNOTES,
@@ -77,6 +79,10 @@ def set_file_path(notes_type: str, filename: str = "") -> str:
     """Set file path"""
     if notes_type == NOTESTYPE_PACE:
         filepath = cfg.path.pace_notes
+    elif notes_type == NOTESTYPE_CHECKPOINT:
+        filepath = cfg.path.checkpoints
+        if filename and not filename.endswith(FILE.EXT_TPCP):
+            filename += FILE.EXT_TPCP
     else:
         filepath = cfg.path.track_notes
     return f"{filepath}{filename}"
@@ -173,6 +179,9 @@ class TrackNotesEditor(BaseEditor):
         create_tracknotes = file_menu.addAction("New Track Notes")
         create_tracknotes.triggered.connect(self.create_tracknotes)
 
+        create_checkpoints = file_menu.addAction("New Checkpoints")
+        create_checkpoints.triggered.connect(self.create_checkpoints)
+
         file_menu.addSeparator()
 
         open_pacenotes = file_menu.addAction("Open Pace Notes")
@@ -180,6 +189,9 @@ class TrackNotesEditor(BaseEditor):
 
         open_tracknotes = file_menu.addAction("Open Track Notes")
         open_tracknotes.triggered.connect(self.load_tracknotes_file)
+
+        open_checkpoints = file_menu.addAction("Open Checkpoints")
+        open_checkpoints.triggered.connect(self.load_checkpoints_file)
 
         button_file = CompactButton("File", has_menu=True)
         button_file.setMenu(file_menu)
@@ -281,17 +293,28 @@ class TrackNotesEditor(BaseEditor):
         """Load track notes file"""
         self.create_new_file(NOTESTYPE_TRACK)
 
+    def create_checkpoints(self):
+        """Create checkpoints file"""
+        self.create_new_file(NOTESTYPE_CHECKPOINT)
+
     def create_new_file(self, notes_type: str):
         """Create new file"""
         if not self.confirm_discard():
             return
 
+        track_name = self.get_track_name()
         self.set_notes_type(notes_type)
-        self.filename_entry.setText(self.get_track_name())
+        self.filename_entry.setText(track_name)
         self.notes_metadata.update(create_notes_metadata())
-        self.refresh_table([])
-        self.add_notes()
+        # Start from current checkpoints (default sector checkpoints) of same track
+        if notes_type == NOTESTYPE_CHECKPOINT and track_name == minfo.checkpoint.trackName:
+            self.refresh_table([{COLUMN_DISTANCE: pos} for pos in minfo.checkpoint.positions])
+        else:
+            self.refresh_table([])
+        if self.table_notes.rowCount() == 0:
+            self.add_notes()
         self.set_unmodified()
+        self.mark_positions_on_map()
 
     def load_pacenotes_file(self):
         """Load pace notes file"""
@@ -300,6 +323,10 @@ class TrackNotesEditor(BaseEditor):
     def load_tracknotes_file(self):
         """Load track notes file"""
         self.load_from_file(NOTESTYPE_TRACK)
+
+    def load_checkpoints_file(self):
+        """Load checkpoints file"""
+        self.load_from_file(NOTESTYPE_CHECKPOINT)
 
     def load_from_file(self, notes_type: str):
         """Load notes from file"""
@@ -379,6 +406,9 @@ class TrackNotesEditor(BaseEditor):
         """Open replace dialog"""
         excludes = (COLUMN_DISTANCE, COLUMN_TAGS)
         selector = {name: index for index, name in enumerate(self.notes_header) if name not in excludes}
+        if not selector:
+            QMessageBox.warning(self, "Error", "No text column to replace.")
+            return
         _dialog = TableBatchReplace(self, selector, self.table_notes)
         _dialog.open()
 
@@ -539,6 +569,9 @@ class TrackNotesEditor(BaseEditor):
             QMessageBox.warning(self, "Error", "Nothing to save.")
             return
 
+        if notes_type == NOTESTYPE_CHECKPOINT and not os.path.splitext(filename_full)[1]:
+            filename_full += FILE.EXT_TPCP
+
         filepath = os.path.dirname(filename_full) + "/"
         filename = os.path.basename(filename_full)
         save_notes_file(
@@ -551,8 +584,20 @@ class TrackNotesEditor(BaseEditor):
         )
         self.filename_entry.setText(filename)
         self.set_unmodified()
+        if notes_type == NOTESTYPE_CHECKPOINT:
+            self.apply_checkpoints(filename, output_notes)
         msg_text = f"Notes saved at:<br><b>{filename_full}</b>"
         QMessageBox.information(self, "Saved", msg_text)
+
+    @staticmethod
+    def apply_checkpoints(filename: str, output_notes: list[dict]):
+        """Apply saved checkpoints to checkpoint module if same track"""
+        track_name, extension = os.path.splitext(filename)
+        if extension == FILE.EXT_TPCP and track_name == minfo.checkpoint.trackName:
+            minfo.checkpoint.isDefault = False
+            minfo.checkpoint.positions = sort_checkpoints(
+                note[COLUMN_DISTANCE] for note in output_notes
+            )
 
     def column_selection_count(self, column_index: int = 0) -> int:
         """Column selection count"""
@@ -626,6 +671,8 @@ class TrackNotesEditor(BaseEditor):
 
     def add_tag(self, tag_name: str):
         """Add tag"""
+        if COLUMN_TAGS not in self.notes_header:
+            return
         column_index = 3
         row_indexes = {data.row() for data in self.table_notes.selectedIndexes()}
         for row_index in row_indexes:
@@ -636,6 +683,8 @@ class TrackNotesEditor(BaseEditor):
 
     def clear_tag(self):
         """Remove all tags"""
+        if COLUMN_TAGS not in self.notes_header:
+            return
         if self.confirm_operation("Clear Tag", "Clear all tags from selected notes?"):
             column_index = 3
             row_indexes = {data.row() for data in self.table_notes.selectedIndexes()}
