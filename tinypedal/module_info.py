@@ -602,6 +602,9 @@ class DeltaInfo:
     """Delta output data"""
 
     deltaBestData: tuple[tuple[float, ...], ...] = DATA.DELTA_DEFAULT
+    deltaSessionData: tuple[tuple[float, ...], ...] = DATA.DELTA_DEFAULT
+    deltaStintData: tuple[tuple[float, ...], ...] = DATA.DELTA_DEFAULT
+    deltaLastData: tuple[tuple[float, ...], ...] = DATA.DELTA_DEFAULT
     deltaBest: float = 0.0
     deltaLast: float = 0.0
     deltaSession: float = 0.0
