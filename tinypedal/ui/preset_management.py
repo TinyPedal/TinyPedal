@@ -201,6 +201,7 @@ class RestoreBackup(BaseEditor):
         # Backup list
         self.listbox_backup = QListWidget(self)
         self.listbox_backup.setAlternatingRowColors(True)
+        self.listbox_backup.setSelectionMode(QListWidget.ExtendedSelection)
 
         # Button
         button_restore = CompactButton("Restore")
@@ -256,37 +257,41 @@ class RestoreBackup(BaseEditor):
                 label_item.add_version(version)
                 self.listbox_backup.setItemWidget(item, label_item)
 
-    def is_selected(self) -> bool:
-        """Is file selected"""
-        if not self.listbox_backup.selectedIndexes():
-            msg_text = "No backup file selected."
-            QMessageBox.warning(self, "Error", msg_text)
-            return False
-        return True
-
     def delete(self):
         """Delete backup file"""
-        if not self.is_selected():
+        selected_items =self.listbox_backup.selectedItems()
+        if not selected_items:
+            msg_text = "No backup file selected."
+            QMessageBox.warning(self, "Error", msg_text)
             return
 
-        selected_item = self.listbox_backup.currentItem()
-        selected_filename = selected_item.text()
         msg_text = (
-            f"Delete <b>{selected_filename}</b> preset permanently?<br><br>"
+            "Delete selected preset permanently?<br><br>"
             "This cannot be undone!"
         )
         if self.confirm_operation(title="Delete Preset", message=msg_text):
-            full_path = f"{cfg.path.settings}{selected_filename}"
-            if os.path.exists(full_path):
-                os.remove(full_path)
-                self.refresh()
+            filepath = cfg.path.settings
+            selected_filenames = tuple(item.text() for item in selected_items)
+            for filename in selected_filenames:
+                full_path = f"{filepath}{filename}"
+                if os.path.exists(full_path):
+                    os.remove(full_path)
+                    self.refresh()
 
     def restore(self):
         """Restore backup file"""
-        if not self.is_selected():
+        selected_items =self.listbox_backup.selectedItems()
+        if not selected_items:
+            msg_text = "No backup file selected."
+            QMessageBox.warning(self, "Error", msg_text)
             return
 
-        selected_item = self.listbox_backup.currentItem()
+        if len(selected_items) != 1:
+            msg_text = "You can only restore one backup file at a time."
+            QMessageBox.warning(self, "Error", msg_text)
+            return
+
+        selected_item = selected_items[0]
         if not selected_item.is_valid:
             msg_text = "Selected backup file is invalid and cannot be restored."
             QMessageBox.warning(self, "Error", msg_text)
