@@ -36,6 +36,7 @@ NOTESTYPE_CHECKPOINT = "Checkpoints"
 COLUMN_DISTANCE = "distance"
 COLUMN_PACENOTE = "pace note"
 COLUMN_TRACKNOTE = "track note"
+COLUMN_CHECKPOINT = "checkpoint"
 COLUMN_COMMENT = "comment"
 COLUMN_TAGS = "tags"
 
@@ -43,7 +44,7 @@ TAG_PITNOTES = "#pit"
 
 HEADER_PACE_NOTES = COLUMN_DISTANCE, COLUMN_PACENOTE, COLUMN_COMMENT, COLUMN_TAGS
 HEADER_TRACK_NOTES = COLUMN_DISTANCE, COLUMN_TRACKNOTE, COLUMN_COMMENT, COLUMN_TAGS
-HEADER_CHECKPOINTS = (COLUMN_DISTANCE,)
+HEADER_CHECKPOINTS = COLUMN_DISTANCE, COLUMN_CHECKPOINT
 
 METADATA_FIELDNAMES = "TITLE", "AUTHOR", "DATE", "DESCRIPTION"
 
@@ -134,7 +135,7 @@ def parse_csv_notes(notes_file: Iterable[str], table_header: tuple[str, ...]):
     for meta_line in notes_file:
         info_split = meta_line.split(",", 1)
         # Load metadata
-        key = info_split[0].strip()  # strip line ending for single column header
+        key = info_split[0]
         if key in meta_info:
             meta_info[key] = info_split[1].strip().strip('"')
             continue
@@ -228,11 +229,7 @@ def write_csv_notes(
     """Write TinyPedal notes format to file"""
     writer = notes_file.write
     # Write TinyPedal file version
-    if len(table_header) > 1:
-        notes_name = f"{table_header[1].upper()}S"
-    else:  # single column checkpoints
-        notes_name = NOTESTYPE_CHECKPOINT.upper()
-    writer(f"TINYPEDAL {notes_name} FILE VERSION,2")
+    writer(f"TINYPEDAL {table_header[1].upper()}S FILE VERSION,2")
     writer(DATA.CRLF * 2)
     # Write metadata
     meta_output = DATA.CRLF.join(f"{key},\"{value}\"" for key, value in metadata.items())

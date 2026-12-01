@@ -248,16 +248,17 @@ def calc_checkpoint(
 
             # Load checkpoint positions, use default sector checkpoints if no file
             track_length = api.read.lap.track_length()
-            positions_file = load_checkpoints_file(
+            checkpoints_file = load_checkpoints_file(
                 filepath=filepath_checkpoints,
                 filename=track_name,
             )
             output.trackName = track_name
-            output.isDefault = positions_file is None
+            output.isDefault = checkpoints_file is None
             if output.isDefault:
                 output.positions = default_checkpoints((), (), track_length)
+                output.names = ()
             else:
-                output.positions = positions_file
+                output.positions, output.names = checkpoints_file
             last_default_source = None  # track map & track length check
             last_sector = -1  # last sector index, for learning default sector checkpoints
             output.index = -1

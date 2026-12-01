@@ -306,7 +306,7 @@ Checkpoint best data stores distance, lap time, and speed samples of all-time be
 ## Checkpoints
 `TinyPedal Checkpoints` data is stored as `TPCP` format (.tpcp extension) under `TinyPedal\checkpoints` folder (default). Checkpoints can be created or edited with [Track Notes Editor](#track-notes-editor) from `Tools` menu in main window.
 
-Checkpoints data is a `CSV` file (same format as track notes) with a single `distance` column, which defines track position (in meters) of each checkpoint.
+Checkpoints data is a `CSV` file (same format as track notes) with `distance` column, which defines track position (in meters) of each checkpoint, and `checkpoint` column, which defines an optional checkpoint name (such as corner or section name) for comment or display in [Checkpoint](#checkpoint) Widget.
 
 To allow `auto checkpoints loading` function to work, checkpoints file name must match same track map file name.
 
@@ -1575,7 +1575,9 @@ The editor consists of two panel views:
 * Right panel is the track and pace notes editor, which allows to create, open, and save track or pace notes file.
 
 The table view consists of multiple columns:
-* `distance` column defines track position (in meters) of a note line. In `Checkpoints` edit mode, this is the only column, and defines track position of each checkpoint for [Checkpoint](#checkpoint) Widget.
+* `distance` column defines track position (in meters) of a note line.
+
+* `checkpoint` column (in Checkpoints edit mode) defines optional checkpoint name for [Checkpoint](#checkpoint) Widget, such as corner or section name.
 
 * `pace note` column (in Pace Notes edit mode) defines `pace note` name that is used to match pace note sound file name.\
 Note, DO NOT write file extension (format) in `pace note` column. File extension should be set in `Pace Notes` control panel tab from main window.
@@ -2195,6 +2197,12 @@ Set display duration (in seconds) after passing a checkpoint. Widget is hidden a
 
     show_checkpoint_index
 Show passed checkpoint index and total number of checkpoints, for example `CP 2/5`.
+
+    show_checkpoint_name
+Show passed checkpoint name, which is set in `checkpoint` column of [Checkpoints](#checkpoints) file. Default sector checkpoints have no name.
+
+    checkpoint_name_width
+Set checkpoint name display width (in characters). Longer name is truncated.
 
     checkpoint_index_prefix, time_delta_prefix, speed_delta_prefix
 Set prefix text for checkpoint index, time delta, speed delta.

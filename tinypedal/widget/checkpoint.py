@@ -84,6 +84,21 @@ class Realtime(Overlay):
                 column=self.wcfg["display_order_checkpoint_index"],
             )
 
+        # Checkpoint name
+        if self.wcfg["show_checkpoint_name"]:
+            self.name_width = max(int(self.wcfg["checkpoint_name_width"]), 1)
+            self.bar_name = self.set_rawtext(
+                width=font_m.width * self.name_width + bar_padx,
+                fixed_height=font_m.height,
+                offset_y=font_m.voffset,
+                fg_color=self.wcfg["font_color_checkpoint_name"],
+                bg_color=self.wcfg["background_color_checkpoint_name"],
+            )
+            self.set_primary_orient(
+                target=self.bar_name,
+                column=self.wcfg["display_order_checkpoint_name"],
+            )
+
         # Time delta
         if self.wcfg["show_time_delta"]:
             text_time = self.format_time(0, True)
@@ -141,6 +156,9 @@ class Realtime(Overlay):
             has_reference = output.crossedValid and getattr(output, self.source_valid)
             if self.wcfg["show_checkpoint_index"]:
                 self.update_index(self.bar_index, output.index + 1, len(output.positions))
+            if self.wcfg["show_checkpoint_name"]:
+                names = output.names
+                self.update_name(self.bar_name, names[output.index] if output.index < len(names) else "")
             if self.wcfg["show_time_delta"]:
                 self.update_time(self.bar_time, getattr(output, self.source_time), has_reference)
             if self.wcfg["show_speed_delta"]:
@@ -155,6 +173,13 @@ class Realtime(Overlay):
         if target.last != data:
             target.last = data
             target.text = f"{self.index_prefix}{index}/{total}"
+            target.update()
+
+    def update_name(self, target, data):
+        """Checkpoint name"""
+        if target.last != data:
+            target.last = data
+            target.text = data[:self.name_width]
             target.update()
 
     def update_time(self, target, data, has_reference):
@@ -187,6 +212,8 @@ class Realtime(Overlay):
             self.last_auto_hide = auto_hide
             if self.wcfg["show_checkpoint_index"]:
                 self.bar_index.setHidden(auto_hide)
+            if self.wcfg["show_checkpoint_name"]:
+                self.bar_name.setHidden(auto_hide)
             if self.wcfg["show_time_delta"]:
                 self.bar_time.setHidden(auto_hide)
             if self.wcfg["show_speed_delta"]:

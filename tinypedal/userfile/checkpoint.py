@@ -30,6 +30,7 @@ from typing import Iterable, Sequence
 from ..constant import FILE
 from ..validator import invalid_save_name, valid_delta_set
 from .track_notes import (
+    COLUMN_CHECKPOINT,
     COLUMN_DISTANCE,
     HEADER_CHECKPOINTS,
     load_notes_file,
@@ -61,23 +62,41 @@ def default_checkpoints(
     return sort_checkpoints(positions)
 
 
-def load_checkpoints_file(
-    filepath: str, filename: str, extension: str = FILE.EXT_TPCP
-) -> tuple[float, ...] | None:
-    """Load checkpoint positions file (*.tpcp)
-
-    File format: TinyPedal notes file with single "distance" column (meters).
+def split_checkpoints(
+    checkpoints: Iterable[tuple[float, str]], decimals: int = 2
+) -> tuple[tuple[float, ...], tuple[str, ...]]:
+    """Sort checkpoints by position, remove duplicates & negative values
 
     Returns:
-        Checkpoint positions, or None if file not found (use default checkpoints).
+        Checkpoint positions, and checkpoint names (same order as positions).
+    """
+    temp = {}
+    for pos, name in checkpoints:
+        if pos >= 0:
+            temp.setdefault(round(pos, decimals), name)
+    positions = tuple(sorted(temp))
+    return positions, tuple(temp[pos] for pos in positions)
+
+
+def load_checkpoints_file(
+    filepath: str, filename: str, extension: str = FILE.EXT_TPCP
+) -> tuple[tuple[float, ...], tuple[str, ...]] | None:
+    """Load checkpoints file (*.tpcp)
+
+    File format: TinyPedal notes file with "distance" (meters) & "checkpoint" (name) columns.
+
+    Returns:
+        Checkpoint positions & names, or None if file not found (use default checkpoints).
     """
     if not os.path.exists(f"{filepath}{filename}{extension}"):
         logger.info("MISSING: checkpoints (%s) data, use default", extension)
         return None
     notes_parsed = load_notes_file(filepath, filename, HEADER_CHECKPOINTS, extension=extension)
     if notes_parsed is None:
-        return ()
-    return sort_checkpoints(note[COLUMN_DISTANCE] for note in notes_parsed[0])
+        return (), ()
+    return split_checkpoints(
+        (note[COLUMN_DISTANCE], note.get(COLUMN_CHECKPOINT, "")) for note in notes_parsed[0]
+    )
 
 
 def load_checkpoint_best_file(

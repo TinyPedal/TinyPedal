@@ -45,8 +45,9 @@ from PySide2.QtWidgets import (
 
 from .. import api, cfg, minfo
 from ..constant import DATA, FILE
-from ..userfile.checkpoint import sort_checkpoints
+from ..userfile.checkpoint import split_checkpoints
 from ..userfile.track_notes import (
+    COLUMN_CHECKPOINT,
     COLUMN_DISTANCE,
     COLUMN_TAGS,
     NOTESTYPE_CHECKPOINT,
@@ -308,7 +309,11 @@ class TrackNotesEditor(BaseEditor):
         self.notes_metadata.update(create_notes_metadata())
         # Start from current checkpoints (default sector checkpoints) of same track
         if notes_type == NOTESTYPE_CHECKPOINT and track_name == minfo.checkpoint.trackName:
-            self.refresh_table([{COLUMN_DISTANCE: pos} for pos in minfo.checkpoint.positions])
+            names = minfo.checkpoint.names
+            self.refresh_table([
+                {COLUMN_DISTANCE: pos, COLUMN_CHECKPOINT: names[index] if index < len(names) else ""}
+                for index, pos in enumerate(minfo.checkpoint.positions)
+            ])
         else:
             self.refresh_table([])
         if self.table_notes.rowCount() == 0:
@@ -406,9 +411,6 @@ class TrackNotesEditor(BaseEditor):
         """Open replace dialog"""
         excludes = (COLUMN_DISTANCE, COLUMN_TAGS)
         selector = {name: index for index, name in enumerate(self.notes_header) if name not in excludes}
-        if not selector:
-            QMessageBox.warning(self, "Error", "No text column to replace.")
-            return
         _dialog = TableBatchReplace(self, selector, self.table_notes)
         _dialog.open()
 
@@ -594,10 +596,12 @@ class TrackNotesEditor(BaseEditor):
         """Apply saved checkpoints to checkpoint module if same track"""
         track_name, extension = os.path.splitext(filename)
         if extension == FILE.EXT_TPCP and track_name == minfo.checkpoint.trackName:
-            minfo.checkpoint.isDefault = False
-            minfo.checkpoint.positions = sort_checkpoints(
-                note[COLUMN_DISTANCE] for note in output_notes
+            positions, names = split_checkpoints(
+                (note[COLUMN_DISTANCE], note[COLUMN_CHECKPOINT]) for note in output_notes
             )
+            minfo.checkpoint.isDefault = False
+            minfo.checkpoint.names = names
+            minfo.checkpoint.positions = positions
 
     def column_selection_count(self, column_index: int = 0) -> int:
         """Column selection count"""

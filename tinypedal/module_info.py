@@ -555,6 +555,7 @@ class CheckpointInfo:
     Attributes:
         trackName: track name that checkpoint positions belong to.
         positions: sorted checkpoint positions (meters) of current track.
+        names: checkpoint names (same order as positions), empty if not set.
         isDefault: whether using default sector checkpoints (no checkpoints file).
         crossedCount: crossing event counter, increments on each checkpoint crossing.
         crossedElapsed: session elapsed time when last checkpoint crossed.
@@ -570,6 +571,7 @@ class CheckpointInfo:
 
     trackName: str = ""
     positions: tuple[float, ...] = ()
+    names: tuple[str, ...] = ()
     isDefault: bool = True
     crossedCount: int = 0
     crossedElapsed: float = 0.0
