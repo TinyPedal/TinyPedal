@@ -137,6 +137,7 @@ class Realtime(Overlay):
         self.last_pos = -1.0  # last position, -1 if not synced
         self.lap_offset = 0.0  # total distance at start line of current lap
         self.lap_valid = False  # whether current lap started from start line
+        self.lap_start = 0.0  # elapsed time at start line of current lap
         self.samples = deque(maxlen=SPEED_SAMPLES + 1)  # recent (distance, elapsed, lap time)
         self.pending = None  # crossed checkpoint, waiting for next sample to calculate speed
         self.crossed_elapsed = -1.0  # elapsed time at last crossing, -1 if none
@@ -209,17 +210,26 @@ class Realtime(Overlay):
         if self.next_index < len(self.positions):
             pos_checkpoint = self.lap_offset + self.positions[self.next_index]
             if pos_checkpoint <= sample[0]:
-                # Lap time at checkpoint, interpolated by elapsed time between samples
-                last_pos, last_elapsed, last_laptime = self.samples[-2]
-                laptime = last_laptime + calc.linear_interp(
-                    pos_checkpoint, last_pos, 0.0, sample[0], sample[1] - last_elapsed)
+                is_finish = is_new_lap and self.positions[self.next_index] >= track_length
+                if is_finish:
+                    # Exact lap time from lap start (elapsed time minus current lap time)
+                    laptime = sample[1] - sample[2] - self.lap_start
+                else:
+                    # Lap time at checkpoint, interpolated by elapsed time between samples
+                    last_pos, last_elapsed, last_laptime = self.samples[-2]
+                    laptime = last_laptime + calc.linear_interp(
+                        pos_checkpoint, last_pos, 0.0, sample[0], sample[1] - last_elapsed)
                 self.pending = self.next_index, laptime, self.samples[0], self.lap_valid
                 self.next_index += 1
+                # Reference lap has no sample after finish line, use samples before line
+                if is_finish:
+                    self.update_crossing(self.samples[-2])
 
         # New lap started from start line
         if is_new_lap:
             self.lap_offset += track_length
             self.lap_valid = True
+            self.lap_start = sample[1] - sample[2]
             self.next_index = 0
 
     def update_crossing(self, sample: tuple[float, float, float]):

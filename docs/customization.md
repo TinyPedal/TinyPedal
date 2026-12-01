@@ -2185,9 +2185,9 @@ Set warning threshold for estimated brake lifespan in minutes. Default is `5` la
 ## Checkpoint
 **This widget displays time and speed difference against best lap when passing each checkpoint.**
 
-Checkpoints can be created with [Track Notes Editor](#track-notes-editor). Note, [Delta Module](#delta-module) and [Sectors Module](#sectors-module) must be enabled for this widget to work.
+Checkpoints can be created with [Checkpoint Editor](#checkpoint-editor). Note, [Delta Module](#delta-module) and [Sectors Module](#sectors-module) must be enabled for this widget to work.
 
-Reference laps are taken from deltabest data of [Delta Module](#delta-module), no additional data is recorded. All checkpoint calculation is done in this widget, nothing is calculated while widget is disabled. Speed is average speed (distance / time) over two position samples on each side of checkpoint, for both current lap and reference lap, which reduces fluctuation from telemetry update timing. Checkpoint info is displayed after speed samples are collected, about `0.4` seconds after passing checkpoint.
+Reference laps are taken from deltabest data of [Delta Module](#delta-module), no additional data is recorded. All checkpoint calculation is done in this widget, nothing is calculated while widget is disabled. Speed is average speed (distance / time) over two position samples on each side of checkpoint, for both current lap and reference lap, which reduces fluctuation from telemetry update timing. Checkpoint info is displayed after speed samples are collected, about `0.4` seconds after passing checkpoint. Checkpoint at finish line is displayed immediately, using exact lap time.
 
     layout
 0 = vertical layout, 1 = horizontal layout.

@@ -254,8 +254,9 @@ def calc_delta_time(
             if timer > 8:  # switch off after 8s
                 validating = 0
             elif timer > 1 and laptime_last > 0:  # is valid laptime
-                # Set end value
-                delta_array_last += ((delta_array_last[-1][0] + 10, laptime_last),)
+                # Set end value at finish line (track length), synced with last lap time
+                pos_end = max(api.read.lap.track_length(), delta_array_last[-1][0] + 0.1)
+                delta_array_last += ((pos_end, laptime_last),)
                 output.deltaLastData = delta_array_last
                 # Update laptime pace
                 if not is_pit_lap:
