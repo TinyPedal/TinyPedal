@@ -29,7 +29,7 @@ from functools import partial
 from .. import api, app_signal, cfg, mctrl, overlay_signal, realtime_state, wctrl
 from ..constant import CONFIG, FILE
 from ..decorator import constantclass
-from ..regex_pattern import CFG_DELTABEST_SOURCE, CHOICE_COMMON
+from ..regex_pattern import CFG_CHECKPOINT_REFERENCE_LAP, CFG_DELTABEST_SOURCE, CHOICE_COMMON
 from ..setting.default_module import MODULE_FILENAME
 from ..setting.default_shortcuts import SHORTCUTS_PRESET
 from ..setting.default_widget import WIDGET_FILENAME
@@ -251,6 +251,20 @@ def hotkey_cycle_deltabest_source():
     cfg.save()
 
 
+def hotkey_cycle_checkpoint_reference_lap():
+    """Command - cycle checkpoint reference lap"""
+    checkpoint_options = cfg.user.setting["checkpoint"]
+    available_sources = CHOICE_COMMON[CFG_CHECKPOINT_REFERENCE_LAP]
+    current_source = checkpoint_options["checkpoint_reference_lap"]
+    if current_source in available_sources:
+        next_index = (available_sources.index(current_source) + 1) % len(available_sources)
+    else:
+        next_index = 0
+    checkpoint_options["checkpoint_reference_lap"] = available_sources[next_index]
+    wctrl.reload("checkpoint")
+    cfg.save()
+
+
 @constantclass
 class COMMANDS:
     """Command list constants - 0 hotkey name, 1 hotkey function"""
@@ -272,6 +286,7 @@ class COMMANDS:
         ("spectate_previous_driver", hotkey_spectate_previous_driver),
         ("pace_notes_playback", hotkey_pace_notes_playback),
         ("cycle_deltabest_source", hotkey_cycle_deltabest_source),
+        ("cycle_checkpoint_reference_lap", hotkey_cycle_checkpoint_reference_lap),
         ("restart_application", hotkey_restart_application),
         ("quit_application", hotkey_quit_application),
     )

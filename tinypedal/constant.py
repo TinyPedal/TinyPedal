@@ -275,10 +275,12 @@ class FILE:
     EXT_PNG = ".png"
     EXT_ICO = ".ico"
     # Specific
+    EXT_CHECKPOINT = ".checkpoint"
     EXT_CONSUMPTION = ".consumption"
     EXT_ENERGY = ".energy"
     EXT_FUEL = ".fuel"
     EXT_SECTOR = ".sector"
+    EXT_TPCP = ".tpcp"
     EXT_TPPN = ".tppn"
     EXT_TPTN = ".tptn"
     EXT_STATS = ".stats"
@@ -299,6 +301,7 @@ class FILE:
     # Specific
     FILTER_CONSUMPTION = qfile_filter(EXT_CONSUMPTION, "Consumption History")
     FILTER_GPLINI = qfile_filter(EXT_INI, "GPL Pace Notes")
+    FILTER_TPCP = qfile_filter(EXT_TPCP, "TinyPedal Checkpoints")
     FILTER_TPPN = qfile_filter(EXT_TPPN, "TinyPedal Pace Notes")
     FILTER_TPTN = qfile_filter(EXT_TPTN, "TinyPedal Track Notes")
     FILTER_TYRESTRATEGY = qfile_filter(EXT_TYRESTRATEGY, "TinyPedal Tyre Strategy")

@@ -549,6 +549,41 @@ class VehicleData:
 
 
 @slotclass
+class CheckpointInfo:
+    """Checkpoint output data
+
+    Attributes:
+        trackName: track name that checkpoint positions belong to.
+        positions: sorted checkpoint positions (meters) of current track.
+        isDefault: whether using default sector checkpoints (no checkpoints file).
+        crossedCount: crossing event counter, increments on each checkpoint crossing.
+        crossedElapsed: session elapsed time when last checkpoint crossed.
+        crossedValid: whether last crossing is comparable (lap started from start line).
+        index: last crossed checkpoint index (0-based), -1 if none.
+        deltaTimeBest: time difference against all-time best lap (seconds).
+        deltaSpeedBest: speed difference against all-time best lap (m/s).
+        deltaTimeSession: time difference against session best lap (seconds).
+        deltaSpeedSession: speed difference against session best lap (m/s).
+        hasBest: whether all-time best lap reference is available.
+        hasSession: whether session best lap reference is available.
+    """
+
+    trackName: str = ""
+    positions: tuple[float, ...] = ()
+    isDefault: bool = True
+    crossedCount: int = 0
+    crossedElapsed: float = 0.0
+    crossedValid: bool = False
+    index: int = -1
+    deltaTimeBest: float = 0.0
+    deltaSpeedBest: float = 0.0
+    deltaTimeSession: float = 0.0
+    deltaSpeedSession: float = 0.0
+    hasBest: bool = False
+    hasSession: bool = False
+
+
+@slotclass
 class DeltaInfo:
     """Delta output data"""
 
@@ -867,6 +902,7 @@ class WheelsInfo:
 class ModuleInfo:
     """Modules output data"""
 
+    checkpoint: CheckpointInfo = df_wrap(CheckpointInfo)
     delta: DeltaInfo = df_wrap(DeltaInfo)
     energy: FuelInfo = df_wrap(FuelInfo)
     force: ForceInfo = df_wrap(ForceInfo)

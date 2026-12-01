@@ -31,6 +31,7 @@ from ..constant import DATA, FILE
 
 NOTESTYPE_PACE = "Pace Notes"
 NOTESTYPE_TRACK = "Track Notes"
+NOTESTYPE_CHECKPOINT = "Checkpoints"
 
 COLUMN_DISTANCE = "distance"
 COLUMN_PACENOTE = "pace note"
@@ -42,6 +43,7 @@ TAG_PITNOTES = "#pit"
 
 HEADER_PACE_NOTES = COLUMN_DISTANCE, COLUMN_PACENOTE, COLUMN_COMMENT, COLUMN_TAGS
 HEADER_TRACK_NOTES = COLUMN_DISTANCE, COLUMN_TRACKNOTE, COLUMN_COMMENT, COLUMN_TAGS
+HEADER_CHECKPOINTS = (COLUMN_DISTANCE,)
 
 METADATA_FIELDNAMES = "TITLE", "AUTHOR", "DATE", "DESCRIPTION"
 
@@ -64,6 +66,12 @@ def set_notes_filter(notes_type: str) -> str:
             FILE.FILTER_INI,
             FILE.FILTER_ALL,
         )
+    elif notes_type == NOTESTYPE_CHECKPOINT:
+        filter_set = (  # checkpoints filters
+            FILE.FILTER_TPCP,
+            FILE.FILTER_CSV,
+            FILE.FILTER_ALL,
+        )
     else:
         filter_set = (  # track notes filters
             FILE.FILTER_TPTN,
@@ -80,6 +88,8 @@ def set_notes_header(notes_type: str) -> tuple[str, ...]:
     """Set notes header"""
     if notes_type == NOTESTYPE_PACE:
         return HEADER_PACE_NOTES
+    if notes_type == NOTESTYPE_CHECKPOINT:
+        return HEADER_CHECKPOINTS
     return HEADER_TRACK_NOTES
 
 
@@ -91,6 +101,8 @@ def set_notes_header_by_filter(file_filter: str) -> tuple[str, ...]:
         return HEADER_PACE_NOTES
     if file_filter == FILE.FILTER_GPLINI:
         return HEADER_PACE_NOTES
+    if file_filter == FILE.FILTER_TPCP:
+        return HEADER_CHECKPOINTS
     return ()
 
 
@@ -122,7 +134,7 @@ def parse_csv_notes(notes_file: Iterable[str], table_header: tuple[str, ...]):
     for meta_line in notes_file:
         info_split = meta_line.split(",", 1)
         # Load metadata
-        key = info_split[0]
+        key = info_split[0].strip()  # strip line ending for single column header
         if key in meta_info:
             meta_info[key] = info_split[1].strip().strip('"')
             continue
@@ -216,7 +228,11 @@ def write_csv_notes(
     """Write TinyPedal notes format to file"""
     writer = notes_file.write
     # Write TinyPedal file version
-    writer(f"TINYPEDAL {table_header[1].upper()}S FILE VERSION,2")
+    if len(table_header) > 1:
+        notes_name = f"{table_header[1].upper()}S"
+    else:  # single column checkpoints
+        notes_name = NOTESTYPE_CHECKPOINT.upper()
+    writer(f"TINYPEDAL {notes_name} FILE VERSION,2")
     writer(DATA.CRLF * 2)
     # Write metadata
     meta_output = DATA.CRLF.join(f"{key},\"{value}\"" for key, value in metadata.items())

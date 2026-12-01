@@ -72,9 +72,11 @@ GLOBAL_DEFAULT = {
         "sector_best_path": paths.default_data_path("deltabest/"),
         "energy_delta_path": paths.default_data_path("deltabest/"),
         "fuel_delta_path": paths.default_data_path("deltabest/"),
+        "checkpoint_best_path": paths.default_data_path("deltabest/"),
         "track_map_path": paths.default_data_path("trackmap/"),
         "pace_notes_path": paths.default_config_path("pacenotes/"),
         "track_notes_path": paths.default_config_path("tracknotes/"),
+        "checkpoints_path": paths.default_config_path("checkpoints/"),
         "car_setups_path": paths.default_data_path("carsetups/"),
     },
     "notification": {
