@@ -72,7 +72,7 @@ MODULE_DEFAULT = {
         "enable": True,
         "update_interval": 10,
         "idle_update_interval": 400,
-        "minimum_checkpoint_record_distance": 5,
+        "default_checkpoint_splits": 0,
     },
     "module_stats": {
         "enable": True,

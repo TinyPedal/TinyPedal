@@ -308,7 +308,7 @@ class TrackNotesEditor(BaseEditor):
         self.filename_entry.setText(track_name)
         self.notes_metadata.update(create_notes_metadata())
         # Start from current checkpoints (default sector checkpoints) of same track
-        if notes_type == NOTESTYPE_CHECKPOINT and track_name == minfo.checkpoint.trackName:
+        if notes_type == NOTESTYPE_CHECKPOINT and track_name and track_name == self.trackmap.map_filename:
             names = minfo.checkpoint.names
             self.refresh_table([
                 {COLUMN_DISTANCE: pos, COLUMN_CHECKPOINT: names[index] if index < len(names) else ""}
@@ -591,15 +591,13 @@ class TrackNotesEditor(BaseEditor):
         msg_text = f"Notes saved at:<br><b>{filename_full}</b>"
         QMessageBox.information(self, "Saved", msg_text)
 
-    @staticmethod
-    def apply_checkpoints(filename: str, output_notes: list[dict]):
+    def apply_checkpoints(self, filename: str, output_notes: list[dict]):
         """Apply saved checkpoints to checkpoint module if same track"""
         track_name, extension = os.path.splitext(filename)
-        if extension == FILE.EXT_TPCP and track_name == minfo.checkpoint.trackName:
+        if extension == FILE.EXT_TPCP and track_name and track_name == self.trackmap.map_filename:
             positions, names = split_checkpoints(
                 (note[COLUMN_DISTANCE], note[COLUMN_CHECKPOINT]) for note in output_notes
             )
-            minfo.checkpoint.isDefault = False
             minfo.checkpoint.names = names
             minfo.checkpoint.positions = positions
 

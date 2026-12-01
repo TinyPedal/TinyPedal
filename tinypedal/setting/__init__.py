@@ -59,7 +59,6 @@ class FilePath:
     settings: str = ""
     # User data path
     brand_logo: str = ""
-    checkpoint_best: str = ""
     checkpoints: str = ""
     delta_best: str = ""
     energy_delta: str = ""

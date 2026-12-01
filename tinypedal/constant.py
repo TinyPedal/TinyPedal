@@ -275,7 +275,6 @@ class FILE:
     EXT_PNG = ".png"
     EXT_ICO = ".ico"
     # Specific
-    EXT_CHECKPOINT = ".checkpoint"
     EXT_CONSUMPTION = ".consumption"
     EXT_ENERGY = ".energy"
     EXT_FUEL = ".fuel"

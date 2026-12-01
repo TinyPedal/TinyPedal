@@ -22,26 +22,14 @@ Sectors module
 
 from __future__ import annotations
 
-from bisect import bisect_right
-
 from .. import api, minfo, realtime_state
-from .. import calculation as calc
 from ..constant import DATA
 from ..decorator import generator_init
 from ..module_info import CheckpointInfo, SectorData
-from ..userfile.checkpoint import (
-    default_checkpoints,
-    load_checkpoint_best_file,
-    load_checkpoints_file,
-    save_checkpoint_best_file,
-    sort_checkpoints,
-)
+from ..userfile.checkpoint import load_checkpoints_file
 from ..userfile.sector_best import load_sector_best_file, save_sector_best_file
-from ..validator import is_same_session, valid_sectors
+from ..validator import valid_sectors
 from ._base import DataModule
-
-TRACE_DEFAULT = ((0.0, 0.0, 0.0),)  # checkpoint trace: distance, lap time, speed
-MAX_POSITION_STEP = 100  # max position change (meters) per update, beyond is teleporting
 
 
 class Realtime(DataModule):
@@ -61,11 +49,10 @@ class Realtime(DataModule):
             output_alltime=minfo.sectors.allTimeBest,
             filepath=self.cfg.path.sector_best,
         )
-        gen_checkpoint = calc_checkpoint(
+        gen_load_checkpoints = load_checkpoints(
             output=minfo.checkpoint,
-            filepath_best=self.cfg.path.checkpoint_best,
-            filepath_checkpoints=self.cfg.path.checkpoints,
-            min_record_distance=max(self.mcfg["minimum_checkpoint_record_distance"], 0.1),
+            filepath=self.cfg.path.checkpoints,
+            default_splits=max(int(self.mcfg["default_checkpoint_splits"]), 0),
         )
 
         while not _event_wait(update_interval):
@@ -78,7 +65,7 @@ class Realtime(DataModule):
 
                 # Run calculation
                 gen_record_sectors.send(vehicle_resets)
-                gen_checkpoint.send(vehicle_resets)
+                gen_load_checkpoints.send(vehicle_resets)
 
             else:
                 if reset:
@@ -200,26 +187,13 @@ def calc_sector_time(output: SectorData, last_sector_time: float, sector_idx: in
 
 
 @generator_init
-def calc_checkpoint(
-    output: CheckpointInfo,
-    filepath_best: str,
-    filepath_checkpoints: str,
-    min_record_distance: float,
-):
-    """Calculate checkpoint data
+def load_checkpoints(output: CheckpointInfo, filepath: str, default_splits: int):
+    """Load checkpoints of current track, only once after each reset
 
-    Records current lap trace (distance, lap time, speed),
-    keeps all-time best, session best, stint best & last lap trace as reference,
-    and compares against reference when crossing each checkpoint.
+    If checkpoints file is not available, split track evenly
+    into default checkpoints (last one at finish line), if enabled.
     """
     last_reset = None  # reset check
-
-    last_session_id = ("", -1, -1, -1)
-    trace_session = TRACE_DEFAULT
-    laptime_session_best = 0.0
-    trace_stint = TRACE_DEFAULT
-    laptime_stint_best = 0.0
-    trace_prev = TRACE_DEFAULT  # last valid lap
 
     while True:
         reset = yield None
@@ -231,259 +205,14 @@ def calc_checkpoint(
                 continue
             last_reset = reset
 
-            combo_name = api.read.session.combo_name()
-            track_name = api.read.session.track_name()
-            session_id = api.read.session.identifier()
-
-            # Reset session best if not same session
-            if not is_same_session(combo_name, session_id, last_session_id):
-                trace_session = TRACE_DEFAULT
-                laptime_session_best = 0.0
-                trace_stint = TRACE_DEFAULT
-                laptime_stint_best = 0.0
-                trace_prev = TRACE_DEFAULT
-                last_session_id = (combo_name, *session_id)
-
-            # Load all-time best trace
-            trace_best = load_checkpoint_best_file(
-                filepath=filepath_best,
-                filename=combo_name,
-                defaults=TRACE_DEFAULT,
+            positions, names = load_checkpoints_file(
+                filepath=filepath,
+                filename=api.read.session.track_name(),
             )
-            laptime_best = trace_best[-1][1] if len(trace_best) > 1 else 0.0
-
-            # Load checkpoint positions, use default sector checkpoints if no file
-            track_length = api.read.lap.track_length()
-            checkpoints_file = load_checkpoints_file(
-                filepath=filepath_checkpoints,
-                filename=track_name,
-            )
-            output.trackName = track_name
-            output.isDefault = checkpoints_file is None
-            if output.isDefault:
-                output.positions = default_checkpoints((), (), track_length)
-                output.names = ()
-            else:
-                output.positions, output.names = checkpoints_file
-            last_default_source = None  # track map & track length check
-            last_sector = -1  # last sector index, for learning default sector checkpoints
-            output.index = -1
-            output.hasBest = laptime_best > 0
-            output.hasSession = laptime_session_best > 0
-            output.hasStint = laptime_stint_best > 0
-            output.hasLast = len(trace_prev) > 1
-
-            # Recording
-            recording = False
-            validating = 0.0
-            is_pit_lap = 0
-            trace_raw = []  # current lap trace
-            trace_last = TRACE_DEFAULT  # last completed lap trace
-            last_lap_number = -1
-            pos_recorded = 0.0  # last recorded position
-
-            # Crossing
-            positions = ()
-            next_index = 0  # next checkpoint index
-            pos_last = -1.0  # last position
-            laptime_last_pos = 0.0  # lap time at last position
-            speed_last_pos = 0.0  # speed at last position
-
-        # Read telemetry
-        lap_number = api.read.lap.completed()
-        laptime_curr = api.read.timing.current_laptime()
-        pos_curr = api.read.lap.distance()
-        speed = api.read.vehicle.speed()
-        in_pits = api.read.vehicle.in_pits()
-        is_pit_lap |= in_pits
-        track_length = api.read.lap.track_length()
-
-        # Reset stint best if in pit and stopped
-        if in_pits and output.hasStint and speed < 0.1:
-            trace_stint = TRACE_DEFAULT
-            laptime_stint_best = 0.0
-            output.hasStint = False
-
-        # Default sector checkpoints (S1, S2, finish line)
-        if output.isDefault:
-            # From track map sector marks
-            default_source = (minfo.mapping.lastModified, track_length)
-            if last_default_source != default_source:
-                last_default_source = default_source
-                output.positions = default_checkpoints(
-                    minfo.mapping.elevations, minfo.mapping.sectors, track_length)
-            # Learn from sector change if track map not available
-            sector = api.read.lap.sector_index()
-            if last_sector != sector:
-                if (
-                    not minfo.mapping.sectors
-                    and last_sector == sector - 1 > -1
-                    and 0 < pos_curr < track_length
-                    and len(output.positions) < 3
-                    and not any(abs(pos - pos_curr) < 50 for pos in output.positions)
-                ):
-                    output.positions = sort_checkpoints((*output.positions, pos_curr))
-                last_sector = sector
-
-        references = trace_best, trace_session, trace_stint, trace_prev
-
-        # Finish line crossing (lap distance wrapped to start)
-        if (
-            0 <= pos_curr < MAX_POSITION_STEP
-            and pos_last > track_length - MAX_POSITION_STEP > 0
-        ):
-            avg_speed = max((speed + speed_last_pos) * 0.5, 1.0)
-            while (
-                next_index < len(positions)
-                and pos_last < positions[next_index] <= track_length + 1
-            ):
-                pos_checkpoint = positions[next_index]
-                laptime_checkpoint = laptime_last_pos + (pos_checkpoint - pos_last) / avg_speed
-                update_crossing(
-                    output, next_index, pos_checkpoint, laptime_checkpoint,
-                    speed_last_pos, references, recording,
-                )
-                next_index += 1
-            pos_last = 0.0
-            laptime_last_pos = 0.0
-            speed_last_pos = speed
-            next_index = bisect_right(positions, 0.0)
-
-        # Lap start detection
-        if last_lap_number != lap_number and 0 < pos_curr < 200:
-            if (
-                recording
-                and not is_pit_lap
-                and last_lap_number < lap_number
-                and len(trace_raw) >= 10
-            ):
-                trace_last = tuple(trace_raw)
-                validating = api.read.timing.elapsed()
-            trace_raw = [(pos_curr, laptime_curr, speed)]
-            pos_recorded = pos_curr
-            recording = True
-            is_pit_lap = in_pits
-            last_lap_number = lap_number
-            # Reset crossing for new lap, start from line (0m, 0s)
-            pos_last = 0.0
-            laptime_last_pos = 0.0
-            speed_last_pos = speed
-            next_index = bisect_right(positions, 0.0)
-
-        # Checkpoint positions changed (from hotkey or editor)
-        if positions is not output.positions:
-            positions = output.positions
-            next_index = bisect_right(positions, max(pos_last, 0))
-
-        # Update if position value is different & positive
-        if 0 <= pos_curr != pos_last:
-            pos_step = pos_curr - pos_last
-            if pos_last < 0 or not 0 < pos_step < MAX_POSITION_STEP:
-                # Teleporting or going backward, resync next checkpoint
-                next_index = bisect_right(positions, pos_curr)
-                if recording and pos_step > 0:
-                    recording = False  # discard teleported lap
-            else:
-                # Checkpoint crossing
-                while next_index < len(positions) and positions[next_index] <= pos_curr:
-                    pos_checkpoint = positions[next_index]
-                    laptime_checkpoint = calc.linear_interp(
-                        pos_checkpoint, pos_last, laptime_last_pos, pos_curr, laptime_curr)
-                    speed_checkpoint = calc.linear_interp(
-                        pos_checkpoint, pos_last, speed_last_pos, pos_curr, speed)
-                    update_crossing(
-                        output, next_index, pos_checkpoint, laptime_checkpoint,
-                        speed_checkpoint, references, recording,
-                    )
-                    next_index += 1
-
-                # Record trace
-                if recording and pos_curr - pos_recorded >= min_record_distance:
-                    trace_raw.append((pos_curr, laptime_curr, speed))
-                    pos_recorded = pos_curr
-
-            pos_last = pos_curr
-            laptime_last_pos = laptime_curr
-            speed_last_pos = speed
-
-        # Validating 1s after passing finish line
-        if validating:
-            timer = api.read.timing.elapsed() - validating
-            laptime_last = api.read.timing.last_laptime()
-            if timer > 8 or timer < 0:  # switch off after 8s
-                validating = 0.0
-            elif timer > 1 and laptime_last > 0:  # is valid laptime
-                # Set end value at finish line
-                trace_last += ((
-                    max(track_length, trace_last[-1][0] + 1),
-                    laptime_last,
-                    trace_last[-1][2],
-                ),)
-                # Update all-time best
-                if not output.hasBest or laptime_best > laptime_last:
-                    laptime_best = laptime_last
-                    trace_best = trace_last
-                    output.hasBest = True
-                    save_checkpoint_best_file(
-                        filepath=filepath_best,
-                        filename=combo_name,
-                        dataset=trace_best,
-                    )
-                # Update session best
-                if not output.hasSession or laptime_session_best > laptime_last:
-                    laptime_session_best = laptime_last
-                    trace_session = trace_last
-                    output.hasSession = True
-                # Update stint best
-                if not output.hasStint or laptime_stint_best > laptime_last:
-                    laptime_stint_best = laptime_last
-                    trace_stint = trace_last
-                    output.hasStint = True
-                # Update last lap
-                trace_prev = trace_last
-                output.hasLast = True
-                validating = 0.0
-
-
-def update_crossing(
-    output: CheckpointInfo,
-    index: int,
-    position: float,
-    laptime: float,
-    speed: float,
-    references: tuple[tuple, tuple, tuple, tuple],
-    valid: bool,
-):
-    """Update checkpoint crossing output
-
-    Args:
-        references: all-time best, session best, stint best, last lap trace.
-
-    Crossing is only valid (comparable) if current lap started from start line,
-    for example, out lap from pit or teleported lap is not comparable.
-    """
-    trace_best, trace_session, trace_stint, trace_last = references
-    if output.hasBest:
-        output.deltaTimeBest, output.deltaSpeedBest = calc_delta(
-            trace_best, position, laptime, speed)
-    if output.hasSession:
-        output.deltaTimeSession, output.deltaSpeedSession = calc_delta(
-            trace_session, position, laptime, speed)
-    if output.hasStint:
-        output.deltaTimeStint, output.deltaSpeedStint = calc_delta(
-            trace_stint, position, laptime, speed)
-    if output.hasLast:
-        output.deltaTimeLast, output.deltaSpeedLast = calc_delta(
-            trace_last, position, laptime, speed)
-    output.crossedValid = valid
-    output.index = index
-    output.crossedElapsed = api.read.timing.elapsed()
-    output.crossedCount += 1
-
-
-def calc_delta(trace: tuple, position: float, laptime: float, speed: float) -> tuple[float, float]:
-    """Calculate time & speed delta against reference trace at position"""
-    return (
-        calc.delta_telemetry(trace, position, laptime, True, 0, 1),
-        calc.delta_telemetry(trace, position, speed, True, 0, 2),
-    )
+            if not positions and default_splits:
+                split_length = api.read.lap.track_length() / default_splits
+                if split_length > 0:
+                    positions = tuple(
+                        split_length * index for index in range(1, default_splits + 1))
+            output.names = names
+            output.positions = positions

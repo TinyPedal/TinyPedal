@@ -213,9 +213,6 @@ class ResetDataMenu(QMenu):
         reset_sectorbest = self.addAction("Sector Best")
         reset_sectorbest.triggered.connect(self.reset_sectorbest)
 
-        reset_checkpointbest = self.addAction("Checkpoint Best")
-        reset_checkpointbest.triggered.connect(self.reset_checkpointbest)
-
         reset_trackmap = self.addAction("Track Map")
         reset_trackmap.triggered.connect(self.reset_trackmap)
 
@@ -265,16 +262,6 @@ class ResetDataMenu(QMenu):
             data_type="sector best",
             extension="sector",
             filepath=cfg.path.sector_best,
-            filename=api.read.session.combo_name(),
-        ):
-            mctrl.reload("module_sectors")
-
-    def reset_checkpointbest(self):
-        """Reset checkpoint best data"""
-        if self.__confirmation(
-            data_type="checkpoint best",
-            extension="checkpoint",
-            filepath=cfg.path.checkpoint_best,
             filename=api.read.session.combo_name(),
         ):
             mctrl.reload("module_sectors")

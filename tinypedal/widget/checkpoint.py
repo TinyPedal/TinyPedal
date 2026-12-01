@@ -22,16 +22,16 @@ Checkpoint Widget
 
 from __future__ import annotations
 
-from .. import api, minfo, overlay_signal
+from bisect import bisect_right
+from collections import deque
+
+from .. import api, minfo
+from .. import calculation as calc
 from ..units import set_unit_speed
 from ._base import Overlay
 
-REFERENCE_LAP = {  # reference lap option, checkpoint output name suffix
-    "All Time Best": "Best",
-    "Session Best": "Session",
-    "Stint Best": "Stint",
-    "Last Lap": "Last",
-}
+MAX_POSITION_STEP = 100  # max position change (meters) per update, beyond is teleporting
+SPEED_SAMPLES = 2  # position samples on each side of checkpoint for average speed
 
 
 class Realtime(Overlay):
@@ -62,10 +62,7 @@ class Realtime(Overlay):
         self.time_prefix = self.wcfg["time_delta_prefix"]
         self.speed_prefix = self.wcfg["speed_delta_prefix"]
 
-        reference = REFERENCE_LAP.get(self.wcfg["checkpoint_reference_lap"], "Best")
-        self.source_time = f"deltaTime{reference}"
-        self.source_speed = f"deltaSpeed{reference}"
-        self.source_valid = f"has{reference}"
+        self.reference_source = f"delta{self.wcfg['checkpoint_reference_lap']}Data"
 
         # Delta style (fg, bg): 0 gain, 1 loss, 2 no reference
         self.time_color = self.set_delta_color("time")
@@ -134,40 +131,121 @@ class Realtime(Overlay):
                 column=self.wcfg["display_order_speed_delta"],
             )
 
+        # Checkpoint data
+        self.positions = ()  # checkpoint positions of current track
+        self.next_index = 0  # next checkpoint index
+        self.last_pos = -1.0  # last position, -1 if not synced
+        self.lap_offset = 0.0  # total distance at start line of current lap
+        self.lap_valid = False  # whether current lap started from start line
+        self.samples = deque(maxlen=SPEED_SAMPLES + 1)  # recent (distance, elapsed, lap time)
+        self.pending = None  # crossed checkpoint, waiting for next sample to calculate speed
+        self.crossed_elapsed = -1.0  # elapsed time at last crossing, -1 if none
+
         # Last data
-        self.last_crossed_count = minfo.checkpoint.crossedCount
-        self.last_auto_hide = None
-        self.refresh_auto_hide()
-
-    def start(self):
-        """Start widget, show widget while overlay unlocked (for positioning)"""
-        super().start()
-        overlay_signal.locked.connect(self.refresh_auto_hide)
-
-    def stop(self):
-        """Stop widget"""
-        overlay_signal.locked.disconnect(self.refresh_auto_hide)
-        super().stop()
+        self.last_auto_hide = False
 
     def timerEvent(self, event):
         """Update when vehicle on track"""
-        output = minfo.checkpoint
+        in_garage = api.read.vehicle.in_garage()  # always show in garage, for positioning
 
-        # New checkpoint crossed
-        if self.last_crossed_count != output.crossedCount:
-            self.last_crossed_count = output.crossedCount
-            has_reference = output.crossedValid and getattr(output, self.source_valid)
-            if self.wcfg["show_checkpoint_index"]:
-                self.update_index(self.bar_index, output.index + 1, len(output.positions))
-            if self.wcfg["show_checkpoint_name"]:
-                names = output.names
-                self.update_name(self.bar_name, names[output.index] if output.index < len(names) else "")
-            if self.wcfg["show_time_delta"]:
-                self.update_time(self.bar_time, getattr(output, self.source_time), has_reference)
-            if self.wcfg["show_speed_delta"]:
-                self.update_speed(self.bar_speed, getattr(output, self.source_speed), has_reference)
+        # Reset next checkpoint if checkpoints changed
+        positions = minfo.checkpoint.positions
+        if self.positions is not positions:
+            self.positions = positions
+            self.next_index = bisect_right(positions, max(self.last_pos, 0))
+            self.pending = None
 
-        self.refresh_auto_hide()
+        # Auto hide if no checkpoints available
+        if not positions:
+            self.update_auto_hide(
+                not in_garage and self.wcfg["enable_auto_hide_if_not_available"])
+            return
+
+        # Update only if position changed
+        pos_curr = api.read.lap.distance()
+        if pos_curr != self.last_pos and pos_curr >= 0:
+            self.update_position(pos_curr)
+
+        # Auto hide after display duration
+        if in_garage or self.display_duration <= 0:
+            self.update_auto_hide(False)
+        else:
+            elapsed = api.read.timing.elapsed() - self.crossed_elapsed
+            self.update_auto_hide(
+                self.crossed_elapsed < 0 or not 0 <= elapsed <= self.display_duration)
+
+    # Checkpoint methods
+    def update_position(self, pos_curr: float):
+        """Update position sample, check crossing against next checkpoint only"""
+        track_length = api.read.lap.track_length()
+        pos_step = pos_curr - self.last_pos
+        pos_total = self.lap_offset + pos_curr  # continues over start line
+        is_new_lap = pos_step < MAX_POSITION_STEP - track_length < 0  # passed start line
+        if is_new_lap:
+            pos_step += track_length
+            pos_total += track_length
+        is_synced = self.last_pos >= 0 and 0 < pos_step < MAX_POSITION_STEP
+        self.last_pos = pos_curr
+
+        # Teleporting or going backward, resync next checkpoint
+        if not is_synced:
+            self.next_index = bisect_right(self.positions, pos_curr)
+            self.lap_offset = 0.0
+            self.lap_valid = False
+            self.pending = None
+            self.samples.clear()
+            self.samples.append(
+                (pos_curr, api.read.timing.elapsed(), api.read.timing.current_laptime()))
+            return
+
+        sample = pos_total, api.read.timing.elapsed(), api.read.timing.current_laptime()
+        self.samples.append(sample)
+
+        # Output last crossed checkpoint with first sample after crossing
+        if self.pending:
+            self.update_crossing(sample)
+
+        # Next checkpoint crossing
+        if self.next_index < len(self.positions):
+            pos_checkpoint = self.lap_offset + self.positions[self.next_index]
+            if pos_checkpoint <= sample[0]:
+                # Lap time at checkpoint, interpolated by elapsed time between samples
+                last_pos, last_elapsed, last_laptime = self.samples[-2]
+                laptime = last_laptime + calc.linear_interp(
+                    pos_checkpoint, last_pos, 0.0, sample[0], sample[1] - last_elapsed)
+                self.pending = self.next_index, laptime, self.samples[0], self.lap_valid
+                self.next_index += 1
+
+        # New lap started from start line
+        if is_new_lap:
+            self.lap_offset += track_length
+            self.lap_valid = True
+            self.next_index = 0
+
+    def update_crossing(self, sample: tuple[float, float, float]):
+        """Compare crossed checkpoint against reference lap
+
+        Speed is average speed (distance / time) over samples around checkpoint,
+        same as reference lap speed, to reduce fluctuation from telemetry update timing.
+        """
+        index, laptime, first_sample, is_valid = self.pending
+        self.pending = None
+        time_diff = sample[1] - first_sample[1]
+        speed = (sample[0] - first_sample[0]) / time_diff if time_diff > 0 else 0.0
+        ref_time, ref_speed = reference_lookup(
+            getattr(minfo.delta, self.reference_source), self.positions[index])
+        has_reference = is_valid and ref_time > 0
+
+        if self.wcfg["show_checkpoint_index"]:
+            self.update_index(self.bar_index, index + 1, len(self.positions))
+        if self.wcfg["show_checkpoint_name"]:
+            names = minfo.checkpoint.names
+            self.update_name(self.bar_name, names[index] if index < len(names) else "")
+        if self.wcfg["show_time_delta"]:
+            self.update_time(self.bar_time, laptime - ref_time, has_reference)
+        if self.wcfg["show_speed_delta"]:
+            self.update_speed(self.bar_speed, speed - ref_speed, has_reference and ref_speed > 0)
+        self.crossed_elapsed = sample[1]
 
     # GUI update methods
     def update_index(self, target, index, total):
@@ -196,18 +274,6 @@ class Realtime(Overlay):
         target.text = self.format_speed(data, has_reference)
         target.fg, target.bg = self.speed_color[self.color_index(data < 0, has_reference)]
         target.update()
-
-    def refresh_auto_hide(self, *_):
-        """Auto hide after display duration, always show while overlay unlocked"""
-        output = minfo.checkpoint
-        if not self.cfg.overlay["fixed_position"]:
-            auto_hide = False
-        elif self.display_duration > 0 and output.crossedCount:
-            elapsed = api.read.timing.elapsed() - output.crossedElapsed
-            auto_hide = not 0 <= elapsed <= self.display_duration
-        else:
-            auto_hide = not output.crossedCount
-        self.update_auto_hide(auto_hide)
 
     def update_auto_hide(self, auto_hide):
         """Auto hide"""
@@ -258,3 +324,23 @@ class Realtime(Overlay):
         if not has_reference:
             return f"{self.speed_prefix}-{'-' * (self.speed_decimals + 3)}"
         return f"{self.speed_prefix}{max(min(self.unit_speed(data), 999), -999):+.{self.speed_decimals}f}"
+
+
+def reference_lookup(reference: tuple, position: float) -> tuple[float, float]:
+    """Reference lap time & average speed at position, zero if not available
+
+    Args:
+        reference: reference lap (distance, lap time) data from Delta module.
+            Last row is finish line end value, which is excluded from speed.
+    """
+    last_index = len(reference) - 1
+    if last_index < 2:
+        return 0.0, 0.0
+    index = calc.binary_search_higher_column(reference, position, 1, last_index)
+    lower, higher = reference[index - 1], reference[index]
+    ref_time = calc.linear_interp(position, lower[0], lower[1], higher[0], higher[1])
+    lower = reference[max(index - SPEED_SAMPLES, 0)]
+    higher = reference[min(index + SPEED_SAMPLES - 1, last_index - 1)]
+    time_diff = higher[1] - lower[1]
+    ref_speed = (higher[0] - lower[0]) / time_diff if time_diff > 0 else 0.0
+    return ref_time, ref_speed

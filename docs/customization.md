@@ -295,14 +295,6 @@ Data recording is handled by [Sectors Module](#sectors-module).
 [**`Back to Top`**](#)
 
 
-## Checkpoint best
-Checkpoint best data is stored as `CSV` format (.checkpoint extension) under `TinyPedal\deltabest` folder (default). Those files can be opened in spreadsheet or notepad programs.
-
-Checkpoint best data stores distance, lap time, and speed samples of all-time best lap per `track and vehicle class`, which is used as reference for [Checkpoint](#checkpoint) Widget. Data recording is handled by [Sectors Module](#sectors-module).
-
-[**`Back to Top`**](#)
-
-
 ## Checkpoints
 `TinyPedal Checkpoints` data is stored as `TPCP` format (.tpcp extension) under `TinyPedal\checkpoints` folder (default). Checkpoints can be created or edited with [Track Notes Editor](#track-notes-editor) from `Tools` menu in main window.
 
@@ -310,7 +302,7 @@ Checkpoints data is a `CSV` file (same format as track notes) with `distance` co
 
 To allow `auto checkpoints loading` function to work, checkpoints file name must match same track map file name.
 
-**Default checkpoints:** if a track has no checkpoints file, three default checkpoints are used at each sector mark: end of `sector 1`, end of `sector 2`, and `finish line`. Sector positions are read from [Track Map](#track-map) file; if track map is not available yet, sector positions are detected from sector changes while driving. Default checkpoints are not saved to file, until checkpoints are edited and saved with [Track Notes Editor](#track-notes-editor).
+If a track has no checkpoints file, no checkpoint is calculated, unless `default_checkpoint_splits` option is set in [Sectors Module](#sectors-module).
 
 [**`Back to Top`**](#)
 
@@ -1592,7 +1584,7 @@ To create or open pace notes, click `File` and select `New Pace Notes` or `Open 
 
 To create or open track notes, click `File` and select `New Track Notes` or `Open Track Notes`.
 
-To create or open checkpoints, click `File` and select `New Checkpoints` or `Open Checkpoints`. `New Checkpoints` starts from current checkpoints of current track, such as default sector checkpoints, see [Checkpoints](#checkpoints). Checkpoints are saved under `checkpoints` user folder (.tpcp extension). If saved file name matches current track name, checkpoints are applied immediately to [Sectors Module](#sectors-module).
+To create or open checkpoints, click `File` and select `New Checkpoints` or `Open Checkpoints`. `New Checkpoints` starts from current checkpoints of current track if available, such as default split checkpoints, see [Checkpoints](#checkpoints). Checkpoints are saved under `checkpoints` user folder (.tpcp extension). If saved file name matches current track map name, checkpoints are applied immediately to [Checkpoint](#checkpoint) Widget.
 
 To save notes file, click `Save`. Note, notes file name should exactly match with track name from track map file name for `auto notes loading` function to work. The editor will try to retrieve track name automatically in an active session, or from an opened track map in `Track Map Viewer`.
 
@@ -1836,15 +1828,13 @@ Enable notes module.
 
 
 ## Sectors module
-**This module provides sectors timing and checkpoint data.**
-
-For checkpoints, this module records distance, lap time, and speed samples of current lap, and keeps all-time best, session best, stint best and last lap as reference for [Checkpoint](#checkpoint) Widget. All-time best lap is saved as [Checkpoint Best](#checkpoint-best) file per `track and vehicle class`. Invalid lap, pit-in/out laps are excluded from reference. Checkpoint positions are loaded from [Checkpoints](#checkpoints) file of current track, or default sector checkpoints if file not found. Checkpoint at finish line compares lap time and finish line speed.
+**This module provides sectors timing data, and loads [Checkpoints](#checkpoints) file of current track.**
 
     module_sectors
 Enable sectors module.
 
-    minimum_checkpoint_record_distance
-Set minimum recording distance (in meters) between each checkpoint sample. Default value is `5` meters. Minimum value is limited to `0.1`.
+    default_checkpoint_splits
+Set number of evenly split default checkpoints for tracks without [Checkpoints](#checkpoints) file, last checkpoint is at finish line. Default is `0`, which disables default checkpoints.
 
 [**`Back to Top`**](#)
 
@@ -2184,22 +2174,27 @@ Set warning threshold for estimated brake lifespan in minutes. Default is `5` la
 ## Checkpoint
 **This widget displays time and speed difference against best lap when passing each checkpoint.**
 
-Checkpoints can be created with [Track Notes Editor](#track-notes-editor). Note, [Sectors Module](#sectors-module) must be enabled for this widget to work.
+Checkpoints can be created with [Track Notes Editor](#track-notes-editor). Note, [Delta Module](#delta-module) and [Sectors Module](#sectors-module) must be enabled for this widget to work.
+
+Reference laps are taken from deltabest data of [Delta Module](#delta-module), no additional data is recorded. All checkpoint calculation is done in this widget, nothing is calculated while widget is disabled. Speed is average speed (distance / time) over two position samples on each side of checkpoint, for both current lap and reference lap, which reduces fluctuation from telemetry update timing. Checkpoint info is displayed after speed samples are collected, about `0.4` seconds after passing checkpoint.
 
     layout
 0 = vertical layout, 1 = horizontal layout.
 
     checkpoint_reference_lap
-Set reference lap that checkpoint time & speed are compared against. Available reference: `All Time Best` (all-time best lap of current track & vehicle class), `Session Best` (best lap of current session), `Stint Best` (best lap of current stint, reset when vehicle stopped in pit), `Last Lap` (last valid lap). Default is `All Time Best`. Reference lap can also be cycled with `cycle_checkpoint_reference_lap` [Hotkey](#hotkey).
+Set reference lap that checkpoint time & speed are compared against. Available values are: `Best` = all time best lap of current track & vehicle class, `Session` = session best lap, `Stint` = stint best lap (reset when vehicle stopped in pit), `Last` = last valid lap. Default is `Best`. Reference lap can also be cycled with `cycle_checkpoint_reference_lap` [Hotkey](#hotkey).
 
     display_duration
-Set display duration (in seconds) after passing a checkpoint. Widget is hidden after display duration ends. Default is `3` seconds. Set to `0` to keep last checkpoint info visible. Note, widget is always visible while overlay is unlocked, for easier positioning.
+Set display duration (in seconds) after passing a checkpoint. Widget is hidden after display duration ends. Default is `3` seconds. Set to `0` to keep last checkpoint info visible. Widget is always visible while in garage, for positioning.
+
+    enable_auto_hide_if_not_available
+Hide widget if no checkpoints available for current track (except while in garage).
 
     show_checkpoint_index
 Show passed checkpoint index and total number of checkpoints, for example `CP 2/5`.
 
     show_checkpoint_name
-Show passed checkpoint name, which is set in `checkpoint` column of [Checkpoints](#checkpoints) file. Default sector checkpoints have no name.
+Show passed checkpoint name, which is set in `checkpoint` column of [Checkpoints](#checkpoints) file. Default split checkpoints have no name.
 
     checkpoint_name_width
 Set checkpoint name display width (in characters). Longer name is truncated.
