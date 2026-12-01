@@ -658,6 +658,7 @@ class MappingInfo:
     coordinates: tuple[tuple[float, float], ...] = ()
     elevations: tuple[tuple[float, float], ...] = ()
     sectors: tuple[int, ...] = ()
+    corners: tuple[int, ...] = ()
     lastModified: float = 0.0
     # Track info
     speedTrapPosition: float = 0.0

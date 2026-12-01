@@ -42,8 +42,8 @@ from PySide2.QtWidgets import (
     QWidget,
 )
 
+from .. import api, cfg, state
 from .. import calculation as calc
-from .. import cfg, state
 from ..constant import CONFIG, FILE
 from ..module_info import MapCoords
 from ..userfile.track_map import load_track_map_file, save_track_map_file
@@ -264,8 +264,16 @@ class MapView(QWidget):
 
     def set_button_layout(self):
         """Set button layout"""
-        button_load = CompactButton("Load Map")
-        button_load.clicked.connect(self.open_trackmap)
+        load_menu = QMenu(self)
+
+        load_fromsession = load_menu.addAction("From Session")
+        load_fromsession.triggered.connect(self.open_trackmap_from_session)
+
+        load_fromfile = load_menu.addAction("From File")
+        load_fromfile.triggered.connect(self.open_trackmap_from_file)
+
+        button_load = CompactButton("Load Map", has_menu=True)
+        button_load.setMenu(load_menu)
 
         button_config = CompactButton("Config")
         button_config.clicked.connect(self.open_config_dialog)
@@ -422,8 +430,14 @@ class MapView(QWidget):
         )
         _dialog.open()
 
-    def open_trackmap(self):
-        """Open trackmap"""
+    def open_trackmap_from_session(self):
+        """Open trackmap from current session"""
+        filepath = cfg.path.track_map
+        filename = api.read.session.track_name()
+        self.load_trackmap(filepath=filepath, filename=filename)
+
+    def open_trackmap_from_file(self):
+        """Open trackmap from file"""
         filename_full = QFileDialog.getOpenFileName(self, dir=cfg.path.track_map, filter=FILE.FILTER_SVG)[0]
         if not filename_full:
             return
@@ -484,6 +498,9 @@ class MapView(QWidget):
             sector_index=temp_data.sectors,
             decimals=4,
         )
+        # Reload mapping module
+        from .. import mctrl
+        mctrl.reload("module_mapping")
         return True
 
     def create_map_path(self, raw_coords: tuple, sectors_index: tuple):

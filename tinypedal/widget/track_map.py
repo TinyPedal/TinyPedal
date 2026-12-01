@@ -47,6 +47,12 @@ class Realtime(Overlay):
         self.setFont(font)
         font_m = self.get_font_metrics(font)
 
+        self.font_corner = self.config_font(
+            self.wcfg["font_name_corner_number"],
+            self.wcfg["font_size_corner_number"],
+            self.wcfg["font_weight_corner_number"]
+        )
+
         # Config variable
         self.show_position_in_class = self.wcfg["enable_multi_class_styling"] and self.wcfg["show_position_in_class"]
         self.display_detail_level = max(self.wcfg["display_detail_level"], 0)
@@ -335,11 +341,84 @@ class Realtime(Overlay):
                     self.area_size * 0.5
                 )
 
+        if self.wcfg["show_corner_number"]:
+            self.draw_corner_number(painter)
+
+    def draw_corner_number(self, painter):
+        """Draw corner number"""
+        scaled_coords = self.map_scaled
+        raw_dists = minfo.mapping.elevations
+        raw_corners = minfo.mapping.corners
+        if scaled_coords and raw_dists and raw_corners:
+            # Set font
+            font_corner_m = self.get_font_metrics(self.font_corner)
+            painter.setFont(self.font_corner)
+            # Set style
+            pen_text = QPen()
+            pen_text.setColor(self.wcfg["font_color_corner_number"])
+            brush_text = QBrush(Qt.SolidPattern)
+            brush_text.setColor(self.wcfg["background_color_corner_number"])
+            draw_outline = self.wcfg["corner_number_outline_width"] > 0
+            if draw_outline:
+                pen_outline = QPen()
+                pen_outline.setColor(self.wcfg["corner_number_outline_color"])
+                pen_outline.setWidth(self.wcfg["corner_number_outline_width"])
+            # Set size
+            map_length = raw_dists[-1][0]
+            end_node = len(scaled_coords) - 1
+            font_size = self.wcfg["font_size_corner_number"]
+            text_width = font_size * 2
+            circle_size = font_size + round(font_corner_m.width * self.wcfg["corner_number_padding"])
+            circle_offset = max(self.wcfg["corner_number_offset"], 1)
+            for corner_number, (pos_dist, align_left) in enumerate(raw_corners, 1):
+                if pos_dist >= map_length:
+                    continue
+                # Transform coords
+                dist_index = calc.binary_search_higher_column(raw_dists, pos_dist, 0, end_node)
+                next_index = dist_index + 1
+                if next_index > end_node:
+                    next_index = 0
+                pos_x1, pos_y1, pos_x2, pos_y2 = calc.line_intersect_coords(
+                    scaled_coords[dist_index],  # point a
+                    scaled_coords[next_index],  # point b
+                    1.57079633,  # 90 degree rotation
+                    circle_offset,
+                )
+                if align_left:
+                    pos_x, pos_y = pos_x2, pos_y2
+                else:
+                    pos_x, pos_y = pos_x1, pos_y1
+                # Draw background circle
+                if draw_outline:
+                    painter.setPen(pen_outline)
+                else:
+                    painter.setPen(Qt.NoPen)
+                painter.setBrush(brush_text)
+                painter.drawEllipse(
+                    pos_x - circle_size / 2,
+                    pos_y - circle_size / 2,
+                    circle_size,
+                    circle_size,
+                )
+                # Draw corner number
+                painter.setPen(pen_text)
+                painter.setBrush(Qt.NoBrush)
+                painter.drawText(
+                    pos_x - font_size,
+                    pos_y - font_size + font_corner_m.voffset,
+                    text_width,
+                    text_width,
+                    Qt.AlignCenter,
+                    f"{corner_number}",
+                )
+
     def draw_vehicle_on_circle(self, painter):
         """Draw vehicles on temporary circle map"""
         offset = self.area_size * 0.5
 
         for data in minfo.vehicles.drawOrder:
+            if data.inPit == 2:
+                continue
             inpit_offset = self.wcfg["font_size"] * data.inPit
             pos_x, pos_y = calc.rotate_coordinate(
                 6.2831853 * data.currentLapProgress,
@@ -376,6 +455,8 @@ class Realtime(Overlay):
         y_offset = self.map_range[2] * self.map_scale - self.map_offset[1]  # min range y, offset y
 
         for data in minfo.vehicles.drawOrder:
+            if data.inPit == 2:
+                continue
             if self.map_orient:
                 rot_x, rot_y = calc.rotate_coordinate(self.map_orient, data.worldPositionX, data.worldPositionY)
                 pos_x = rot_x * self.map_scale - x_offset

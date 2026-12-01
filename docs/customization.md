@@ -1490,7 +1490,7 @@ To restore all heatmap settings back to default, just delete `heatmap.json` pres
 ## Track map viewer
 **Track map viewer can be accessed from `Tools` menu in main window.**
 
-To load a track map, click `Load Map` button. Map file name will be displayed alongside if file is successfully loaded. Note, only track map files (.svg extension) that generated from TinyPedal [Mapping Module](#mapping-module) are supported.
+To load a track map, click `Load Map` button, and select either `From Session` or `From File`. Map file name will be displayed alongside if map file is successfully loaded. Note, only track map files (.svg extension) that generated from TinyPedal [Mapping Module](#mapping-module) are supported.
 
 To customize map display, click `Config` button. Note, some display options may require reload track map file to be updated.
 
@@ -1545,7 +1545,7 @@ Note, by default the editor starts in `Pace Notes` edit mode as displayed in sta
 **Important notes:** The editor does not provide `undo` function, it is recommended to save file before doing heavy modification.
 
 The editor consists of two panel views:
-* Left panel is the `Track Map Viewer`, which can be used to visualize track map and providing analytic info for assisting notes creation. See [Track Map Viewer](#track-map-viewer) section for details.
+* Left panel is the `Track Map Viewer`, which can be used to visualize track map and providing analytic info for editing. See [Track Map Viewer](#track-map-viewer) section for details.
 
 * Right panel is the track and pace notes editor, which allows to create, open, and save track or pace notes file.
 
@@ -1581,7 +1581,7 @@ To set `distance` (position) value, first select one cell from `distance` column
 
 To add a note line, click `Add`, which adds a new note line at the end of notes table.
 
-To insert a note line, first select a note line from notes table, then click `Insert` to insert a new note line `above` selected note line. To insert below selected note line, right-click on selected note line and click `Insert Row Below` from context menu.
+To insert a note line above or below selected note line, right-click on selected note line and click `Insert Row Above` or `Insert Row Below` from context menu.
 
 To sort notes table, click `Sort`.
 
@@ -1596,6 +1596,44 @@ To highlight a `distance` value on `Track Map Viewer`, right-click on a note lin
 To add tag to specific notes, select one or more notes, right-click and click `Add Tag`, then select a tag name.
 
 To remove all tags from specific notes, select one or more notes, right-click and select `Clear Tag`.
+
+[**`Back to Top`**](#)
+
+
+## Track corner editor
+**Track corner editor allows to edit track corner number for track map, which can be accessed from `Tools` menu in main window.**
+
+**Important notes:** The editor does not provide `undo` function.
+
+The editor consists of two panel views:
+* Left panel is the `Track Map Viewer`, which can be used to visualize track map and providing analytic info for editing. See [Track Map Viewer](#track-map-viewer) section for details.
+
+* Right panel is the track corner editor, which allows to add, remove, save corners from map file.
+
+The table view consists of multiple columns:
+* `distance` column defines track position (in meters) of a corner.
+
+* `alignment` column defines corner number display alignment, either `Left` or `Right` side of map path (forward direction).
+
+Note, corner number can only be modified and saved to existing track map file.
+
+To load a track map, click `Load Map` button, and select either `From Session` or `From File`. Map file name will be displayed alongside if map file is successfully loaded. Note, only track map files (.svg extension) that generated from TinyPedal [Mapping Module](#mapping-module) are supported.
+
+To save track corners to map file, click `Save`.
+
+To set `distance` (position) value, first select one cell from `distance` column, then click `Set Pos` and click either `From Map` or `From Telemetry`. Note, `From Map` retrieves `distance` data from track map that opened in `Track Map Viewer`; `From Telemetry` retrieves `distance` data from current on-track vehicle position.
+
+To add a corner line, click `Add`, which adds a new corner line at the end of corner table.
+
+To insert a corner line above or below selected corner line, right-click on selected corner line and click `Insert Row Above` or `Insert Row Below` from context menu.
+
+To sort corner table, click `Sort`.
+
+To delete corner, first select one or multiple corner lines from corner table, then click `Delete`.
+
+To batch offset `distance` (position) values, first select one or multiple corner lines from `distance` column, then click `Offset` button. Click `Scale Mode` check box to scale distance values. Note, offset option will be reset to `0` each time after applying. Last applied offset value is displayed on top of dialog.
+
+To highlight a `distance` value on `Track Map Viewer`, right-click on a corner line and click `Highlight on Map`.
 
 [**`Back to Top`**](#)
 
@@ -4604,6 +4642,15 @@ Show start line mark.
 
     show_sector_line
 Show sector line mark.
+
+    show_corner_number
+Show track corner number. Corner number can be edited via [Track Corner Editor](#track-corner-editor).
+
+    corner_number_padding
+Set corner number background circle padding (which affects its size).
+
+    corner_number_offset
+Set corner number display offset from map path.
 
     show_proximity_circle
 Show proximity circle around player's position, which helps to quickly spot player and nearby opponents on map.

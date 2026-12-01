@@ -205,9 +205,6 @@ class TrackNotesEditor(BaseEditor):
         button_add = CompactButton("Add")
         button_add.clicked.connect(self.add_notes)
 
-        button_insert = CompactButton("Insert")
-        button_insert.clicked.connect(self.insert_notes)
-
         button_sort = CompactButton("Sort")
         button_sort.clicked.connect(self.sort_notes)
 
@@ -239,7 +236,6 @@ class TrackNotesEditor(BaseEditor):
         layout_button = QHBoxLayout()
         layout_button.addWidget(button_setpos)
         layout_button.addWidget(button_add)
-        layout_button.addWidget(button_insert)
         layout_button.addWidget(button_sort)
         layout_button.addWidget(button_delete)
         layout_button.addWidget(button_replace)

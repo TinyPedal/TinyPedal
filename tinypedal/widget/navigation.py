@@ -269,6 +269,8 @@ class Realtime(Overlay):
 
         # Draw vehicle within view range
         for data in minfo.vehicles.drawOrder:
+            if data.inPit == 2:
+                continue
             # Draw player vehicle
             if data.isPlayer:
                 painter.setPen(self.pen_outline["player"])

@@ -215,6 +215,7 @@ def record_track_map(output: MappingInfo, filepath: str, min_node_distance: floa
                 output.coordinates = temp_data.coords
                 output.elevations = temp_data.dists
                 output.sectors = temp_data.sectors
+                output.corners = temp_data.corners
                 output.lastModified = last_modified
                 map_exist = True
                 #logger.info("map exist")
