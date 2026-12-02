@@ -353,11 +353,15 @@ class Realtime(Overlay):
         raw_dists = minfo.mapping.elevations
         positions = minfo.checkpoint.positions
         if scaled_coords and raw_dists and positions:
+            map_length = raw_dists[-1][0]
             pen.setWidth(self.wcfg["checkpoint_line_width"])
             pen.setColor(self.wcfg["checkpoint_line_color"])
             painter.setPen(pen)
             end_node = len(scaled_coords) - 1
             for pos_dist in positions:
+                # Don't draw checkpoint that is very close to finish line
+                if map_length - pos_dist < 100:  # 100 meters
+                    continue
                 dist_index = calc.binary_search_higher_column(raw_dists, pos_dist, 0, end_node)
                 next_index = dist_index + 1
                 if next_index > end_node:
