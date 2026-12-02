@@ -483,26 +483,25 @@ class TrackNotesEditor(BaseEditor):
         self.highlight_position_on_map()
         self.table_notes.setCurrentCell(-1, -1)  # deselect to avoid mis-clicking
 
-    def add_notes(self):
+    def add_notes(self, checked=None, note_data: dict = DATA.EMPTY_DICT):
         """Add new notes entry"""
         row_index = self.table_notes.rowCount()
-        self.add_table_row(row_index)
+        if checked is None:
+            self.add_table_row(row_index, note_data)
+        else:
+            self.add_table_row(row_index)
         self.table_notes.setCurrentCell(row_index, 0)
 
     def add_notes_from_map(self):
         """Add new notes entry at selected map position"""
-        self.add_notes_at(float(self.trackmap.map_seek_dist))
+        data = {COLUMN_DISTANCE: round(float(self.trackmap.map_seek_dist), self.decimals)}
+        self.add_notes(note_data=data)
+        self.mark_positions_on_map()
 
     def add_notes_from_tele(self):
         """Add new notes entry at current vehicle position"""
-        self.add_notes_at(api.read.lap.distance())
-
-    def add_notes_at(self, position: float):
-        """Add new notes entry at position"""
-        row_index = self.table_notes.rowCount()
-        self.add_table_row(row_index, {COLUMN_DISTANCE: round(position, self.decimals)})
-        self.table_notes.setCurrentCell(row_index, 0)
-        self.set_modified()
+        data = {COLUMN_DISTANCE: round(api.read.lap.distance(), self.decimals)}
+        self.add_notes(note_data=data)
         self.mark_positions_on_map()
 
     def insert_notes(self, row_offset: int = 0):

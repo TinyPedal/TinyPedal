@@ -129,8 +129,19 @@ class TrackCornerEditor(BaseEditor):
         button_setpos.setMenu(setpos_menu)
 
         # Button
-        button_add = CompactButton("Add")
-        button_add.clicked.connect(self.add_corner)
+        add_menu = QMenu(self)
+
+        add_empty = add_menu.addAction("Empty")
+        add_empty.triggered.connect(self.add_corner)
+
+        add_frommap = add_menu.addAction("From Map")
+        add_frommap.triggered.connect(self.add_corner_from_map)
+
+        add_fromtele = add_menu.addAction("From Telemetry")
+        add_fromtele.triggered.connect(self.add_corner_from_tele)
+
+        button_add = CompactButton("Add", has_menu=True)
+        button_add.setMenu(add_menu)
 
         button_sort = CompactButton("Sort")
         button_sort.clicked.connect(self.sort_corners)
@@ -250,15 +261,30 @@ class TrackCornerEditor(BaseEditor):
         self.highlight_position_on_map()
         self.table_corners.setCurrentCell(-1, -1)  # deselect to avoid mis-clicking
 
-    def add_corner(self):
+    def add_corner(self, checked=None, corner_dist: float = 0):
         """Add new corner entry"""
         if not self.trackmap.map_filename:
             QMessageBox.warning(self, "Error", "Track map is not loaded.")
             return
 
         row_index = self.table_corners.rowCount()
-        self.add_table_row(row_index)
+        if checked is None:
+            self.add_table_row(row_index, corner_dist)
+        else:
+            self.add_table_row(row_index)
         self.table_corners.setCurrentCell(row_index, 0)
+
+    def add_corner_from_map(self):
+        """Add new corner entry at selected map position"""
+        self.add_corner(corner_dist=float(self.trackmap.map_seek_dist))
+        self.sort_corners()
+        self.mark_positions_on_map()
+
+    def add_corner_from_tele(self):
+        """Add new corner entry at current vehicle position"""
+        self.add_corner(corner_dist=api.read.lap.distance())
+        self.sort_corners()
+        self.mark_positions_on_map()
 
     def insert_corner(self, row_offset: int = 0):
         """Insert new corner entry"""
