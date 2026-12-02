@@ -75,6 +75,7 @@ GLOBAL_DEFAULT = {
         "track_map_path": paths.default_data_path("trackmap/"),
         "pace_notes_path": paths.default_config_path("pacenotes/"),
         "track_notes_path": paths.default_config_path("tracknotes/"),
+        "checkpoints_path": paths.default_config_path("checkpoints/"),
         "car_setups_path": paths.default_data_path("carsetups/"),
     },
     "notification": {
@@ -140,8 +141,8 @@ GLOBAL_DEFAULT = {
         "sector_line_color": "#00AAFF",
         "sector_line_width": 8,
         "sector_line_length": 30,
-        "marked_coordinates_color": "#808080",
-        "marked_coordinates_size": 15,
+        "marked_coordinates_color": "#AA66DD",
+        "marked_coordinates_size": 20,
         "highlighted_coordinates_color": "#22DD00",
         "highlighted_coordinates_width": 5,
         "highlighted_coordinates_size": 15,

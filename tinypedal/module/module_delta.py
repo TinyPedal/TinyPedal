@@ -187,6 +187,9 @@ def calc_delta_time(
                 defaults=(DATA.DELTA_DEFAULT, DATA.MAX_SECONDS)
             )
             output.deltaBestData = delta_array_best
+            output.deltaSessionData = delta_array_session
+            output.deltaStintData = delta_array_stint
+            output.deltaLastData = DATA.DELTA_DEFAULT
             delta_array_raw = [DATA.DELTA_ZERO]  # distance, laptime
             delta_array_last = DATA.DELTA_DEFAULT  # last lap
 
@@ -215,7 +218,7 @@ def calc_delta_time(
 
         # Reset delta stint best if in pit and stopped
         if in_pits and laptime_stint_best != DATA.MAX_SECONDS and api.read.vehicle.speed() < 0.1:
-            delta_array_stint = DATA.DELTA_DEFAULT
+            output.deltaStintData = delta_array_stint = DATA.DELTA_DEFAULT
             laptime_stint_best = DATA.MAX_SECONDS
 
         # Lap start & finish detection
@@ -251,8 +254,10 @@ def calc_delta_time(
             if timer > 8:  # switch off after 8s
                 validating = 0
             elif timer > 1 and laptime_last > 0:  # is valid laptime
-                # Set end value
-                delta_array_last += ((delta_array_last[-1][0] + 10, laptime_last),)
+                # Set end value at finish line (track length), synced with last lap time
+                pos_end = max(api.read.lap.track_length(), delta_array_last[-1][0] + 0.1)
+                delta_array_last += ((pos_end, laptime_last),)
+                output.deltaLastData = delta_array_last
                 # Update laptime pace
                 if not is_pit_lap:
                     # Set initial laptime if invalid, or align to faster laptime
@@ -275,11 +280,11 @@ def calc_delta_time(
                 # Update delta session best list
                 if laptime_session_best > laptime_last:
                     laptime_session_best = laptime_last
-                    delta_array_session = delta_array_last
+                    output.deltaSessionData = delta_array_session = delta_array_last
                 # Update delta stint best list
                 if laptime_stint_best > laptime_last:
                     laptime_stint_best = laptime_last
-                    delta_array_stint = delta_array_last
+                    output.deltaStintData = delta_array_stint = delta_array_last
                 validating = 0
 
         # Calc delta

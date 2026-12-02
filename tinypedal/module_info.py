@@ -549,10 +549,26 @@ class VehicleData:
 
 
 @slotclass
+class CheckpointInfo:
+    """Checkpoint output data
+
+    Attributes:
+        positions: sorted checkpoint positions (meters) of current track.
+        names: checkpoint names (same order as positions), empty if not set.
+    """
+
+    positions: tuple[float, ...] = ()
+    names: tuple[str, ...] = ()
+
+
+@slotclass
 class DeltaInfo:
     """Delta output data"""
 
     deltaBestData: tuple[tuple[float, ...], ...] = DATA.DELTA_DEFAULT
+    deltaSessionData: tuple[tuple[float, ...], ...] = DATA.DELTA_DEFAULT
+    deltaStintData: tuple[tuple[float, ...], ...] = DATA.DELTA_DEFAULT
+    deltaLastData: tuple[tuple[float, ...], ...] = DATA.DELTA_DEFAULT
     deltaBest: float = 0.0
     deltaLast: float = 0.0
     deltaSession: float = 0.0
@@ -867,6 +883,7 @@ class WheelsInfo:
 class ModuleInfo:
     """Modules output data"""
 
+    checkpoint: CheckpointInfo = df_wrap(CheckpointInfo)
     delta: DeltaInfo = df_wrap(DeltaInfo)
     energy: FuelInfo = df_wrap(FuelInfo)
     force: ForceInfo = df_wrap(ForceInfo)

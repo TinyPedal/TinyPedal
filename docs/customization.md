@@ -295,6 +295,20 @@ Data recording is handled by [Sectors Module](#sectors-module).
 [**`Back to Top`**](#)
 
 
+## Checkpoints
+`TinyPedal Checkpoints` data is stored as `TPCP` format (.tpcp extension) under `TinyPedal\checkpoints` folder (default). Checkpoints can be created or edited with [Checkpoint Editor](#checkpoint-editor) from `Tools` menu in main window.
+
+Checkpoints data is a `CSV` file (same format as track notes) with `distance` column, which defines track position (in meters) of each checkpoint, and `checkpoint` column, which defines an optional checkpoint name (such as corner or section name) for comment or display in [Checkpoint](#checkpoint) Widget.
+
+To allow `auto checkpoints loading` function to work, checkpoints file name must match same track map file name.
+
+Checkpoint at start line (`0` distance) or beyond track length is set at finish line (track length), as start line is only crossed at end of lap.
+
+If a track has no checkpoints file, no checkpoint is calculated, unless `default_checkpoint_splits` option is set in [Sectors Module](#sectors-module).
+
+[**`Back to Top`**](#)
+
+
 ## Track map
 Track map is stored as `SVG` vector image format (.svg extension) under `TinyPedal\trackmap` folder (default). Track map can be viewed with [Track Map Viewer](#track-map-viewer) from `Tools` menu in main window.
 
@@ -848,6 +862,7 @@ To share user path across multiple copies of TinyPedal, user must set path to pl
         trackmap/
         pacenotes/
         tracknotes/
+        checkpoints/
         carsetups/
 
 * On Linux, all user paths are set outside TinyPedal root folder as absolute paths:
@@ -856,6 +871,7 @@ To share user path across multiple copies of TinyPedal, user must set path to pl
         home/username/.config/TinyPedal/settings/
         home/username/.config/TinyPedal/pacenotes/
         home/username/.config/TinyPedal/tracknotes/
+        home/username/.config/TinyPedal/checkpoints/
         home/username/.local/share/TinyPedal/deltabest/
         home/username/.local/share/TinyPedal/trackmap/
         home/username/.local/share/TinyPedal/carsetups/
@@ -1073,6 +1089,9 @@ Enable or disable pace notes playback.
 
     cycle_deltabest_source
 Cycle deltabest source for displaying in [Deltabest](#deltabest) Widget.
+
+    cycle_checkpoint_reference_lap
+Cycle checkpoint reference lap for displaying in [Checkpoint](#checkpoint) Widget.
 
     restart_application
 Restart TinyPedal.
@@ -1579,7 +1598,7 @@ To edit metadata info, click `Info`. Metadata info provides optional info to not
 
 To set `distance` (position) value, first select one cell from `distance` column, then click `Set Pos` and click either `From Map` or `From Telemetry`. Note, `From Map` retrieves `distance` data from track map that opened in `Track Map Viewer`; `From Telemetry` retrieves `distance` data from current on-track vehicle position.
 
-To add a note line, click `Add`, which adds a new note line at the end of notes table.
+To add a note line, click `Add` and select `Empty`, which adds a new note line at the end of notes table. Select `From Map` to add a new note line at selected position from `Track Map Viewer`, or `From Telemetry` to add a new note line at current on-track vehicle position.
 
 To insert a note line above or below selected note line, right-click on selected note line and click `Insert Row Above` or `Insert Row Below` from context menu.
 
@@ -1596,6 +1615,21 @@ To highlight a `distance` value on `Track Map Viewer`, right-click on a note lin
 To add tag to specific notes, select one or more notes, right-click and click `Add Tag`, then select a tag name.
 
 To remove all tags from specific notes, select one or more notes, right-click and select `Clear Tag`.
+
+[**`Back to Top`**](#)
+
+
+## Checkpoint editor
+**Checkpoint editor allows to create and edit checkpoints for [Checkpoint](#checkpoint) Widget, which can be accessed from `Tools` menu in main window.**
+
+Checkpoint editor uses same editor as [Track Notes Editor](#track-notes-editor), but only edits [Checkpoints](#checkpoints) files.
+
+The table view consists of multiple columns:
+* `distance` column defines track position (in meters) of a checkpoint.
+
+* `checkpoint` column defines optional checkpoint name, such as corner or section name.
+
+To create or open checkpoints, click `File` and select `New Checkpoints` or `Open Checkpoints`. `New Checkpoints` starts from current checkpoints of current session track if available, such as default split checkpoints. Checkpoints are saved under `checkpoints` user folder (.tpcp extension). If saved file name matches current session track name, checkpoints are applied immediately to [Checkpoint](#checkpoint) Widget.
 
 [**`Back to Top`**](#)
 
@@ -1807,10 +1841,13 @@ Enable notes module.
 
 
 ## Sectors module
-**This module provides sectors timing data.**
+**This module provides sectors timing data, and loads [Checkpoints](#checkpoints) file of current track.**
 
     module_sectors
 Enable sectors module.
+
+    default_checkpoint_splits
+Set number of evenly split default checkpoints for tracks without [Checkpoints](#checkpoints) file, last checkpoint is at finish line. Default is `0`, which disables default checkpoints.
 
 [**`Back to Top`**](#)
 
@@ -2143,6 +2180,55 @@ Set warning threshold for estimated brake lifespan in laps. Default is `5` laps.
 
     warning_threshold_minutes
 Set warning threshold for estimated brake lifespan in minutes. Default is `5` laps.
+
+[**`Back to Top`**](#)
+
+
+## Checkpoint
+**This widget displays time and speed difference against best lap when passing each checkpoint.**
+
+Checkpoints can be created with [Checkpoint Editor](#checkpoint-editor). Note, [Delta Module](#delta-module) and [Sectors Module](#sectors-module) must be enabled for this widget to work.
+
+Reference laps are taken from deltabest data of [Delta Module](#delta-module), no additional data is recorded. All checkpoint calculation is done in this widget, nothing is calculated while widget is disabled. Speed is average speed (distance / time) over two position samples on each side of checkpoint, for both current lap and reference lap, which reduces fluctuation from telemetry update timing. Checkpoint info is displayed after speed samples are collected, about `0.4` seconds after passing checkpoint. Checkpoint at finish line is displayed immediately, using exact lap time.
+
+    layout
+0 = vertical layout, 1 = horizontal layout.
+
+    checkpoint_reference_lap
+Set reference lap that checkpoint time & speed are compared against. Available values are: `Best` = all time best lap of current track & vehicle class, `Session` = session best lap, `Stint` = stint best lap (reset when vehicle stopped in pit), `Last` = last valid lap. Default is `Best`. Reference lap can also be cycled with `cycle_checkpoint_reference_lap` [Hotkey](#hotkey).
+
+    display_duration
+Set display duration (in seconds) after passing a checkpoint. Widget is hidden after display duration ends. Default is `3` seconds. Set to `0` to keep last checkpoint info visible. Widget is always visible while in garage, for positioning.
+
+    enable_auto_hide_if_not_available
+Hide widget if no checkpoints available for current track (except while in garage).
+
+    show_checkpoint_index
+Show passed checkpoint index and total number of checkpoints, for example `CP 2/5`.
+
+    show_checkpoint_name
+Show passed checkpoint name, which is set in `checkpoint` column of [Checkpoints](#checkpoints) file. Default split checkpoints have no name.
+
+    checkpoint_name_width
+Set checkpoint name display width (in characters). Longer name is truncated.
+
+    checkpoint_index_prefix, time_delta_prefix, speed_delta_prefix
+Set prefix text for checkpoint index, time delta, speed delta.
+
+    show_time_delta
+Show time difference against reference lap. Negative value (time gain) is displayed with `background_color_time_gain`, positive value (time loss) is displayed with `background_color_time_loss`.
+
+    time_delta_swap_style, speed_delta_swap_style
+Swap time or speed delta color style. If enabled, gain, loss, no reference colors are applied to font, and `background_color_time_delta` or `background_color_speed_delta` is applied to background. If disabled, gain, loss, no reference colors are applied to background, and `font_color_time_delta` or `font_color_speed_delta` is applied to font.
+
+    show_speed_delta
+Show speed difference against reference lap. Positive value (faster) is displayed with `background_color_speed_gain`, negative value (slower) is displayed with `background_color_speed_loss`. Speed unit follows `speed_unit` setting from [Units](#units) dialog.
+
+    time_delta_decimal_places, speed_delta_decimal_places
+Set amount of decimal places.
+
+    background_color_time_no_reference, background_color_speed_no_reference
+Set background color when reference lap is not available, such as first lap of a session; or when current lap is not comparable, such as out lap from pit lane.
 
 [**`Back to Top`**](#)
 
@@ -4642,6 +4728,9 @@ Show start line mark.
 
     show_sector_line
 Show sector line mark.
+
+    show_checkpoint_line
+Show checkpoint line mark at each checkpoint position of current track, see [Checkpoints](#checkpoints). Note, [Sectors Module](#sectors-module) must be enabled for loading checkpoints.
 
     show_corner_number
 Show track corner number. Corner number can be edited via [Track Corner Editor](#track-corner-editor).

@@ -31,10 +31,12 @@ from ..constant import DATA, FILE
 
 NOTESTYPE_PACE = "Pace Notes"
 NOTESTYPE_TRACK = "Track Notes"
+NOTESTYPE_CHECKPOINT = "Checkpoints"
 
 COLUMN_DISTANCE = "distance"
 COLUMN_PACENOTE = "pace note"
 COLUMN_TRACKNOTE = "track note"
+COLUMN_CHECKPOINT = "checkpoint"
 COLUMN_COMMENT = "comment"
 COLUMN_TAGS = "tags"
 
@@ -42,6 +44,7 @@ TAG_PITNOTES = "#pit"
 
 HEADER_PACE_NOTES = COLUMN_DISTANCE, COLUMN_PACENOTE, COLUMN_COMMENT, COLUMN_TAGS
 HEADER_TRACK_NOTES = COLUMN_DISTANCE, COLUMN_TRACKNOTE, COLUMN_COMMENT, COLUMN_TAGS
+HEADER_CHECKPOINTS = COLUMN_DISTANCE, COLUMN_CHECKPOINT
 
 METADATA_FIELDNAMES = "TITLE", "AUTHOR", "DATE", "DESCRIPTION"
 
@@ -64,6 +67,12 @@ def set_notes_filter(notes_type: str) -> str:
             FILE.FILTER_INI,
             FILE.FILTER_ALL,
         )
+    elif notes_type == NOTESTYPE_CHECKPOINT:
+        filter_set = (  # checkpoints filters
+            FILE.FILTER_TPCP,
+            FILE.FILTER_CSV,
+            FILE.FILTER_ALL,
+        )
     else:
         filter_set = (  # track notes filters
             FILE.FILTER_TPTN,
@@ -80,6 +89,8 @@ def set_notes_header(notes_type: str) -> tuple[str, ...]:
     """Set notes header"""
     if notes_type == NOTESTYPE_PACE:
         return HEADER_PACE_NOTES
+    if notes_type == NOTESTYPE_CHECKPOINT:
+        return HEADER_CHECKPOINTS
     return HEADER_TRACK_NOTES
 
 
@@ -91,6 +102,8 @@ def set_notes_header_by_filter(file_filter: str) -> tuple[str, ...]:
         return HEADER_PACE_NOTES
     if file_filter == FILE.FILTER_GPLINI:
         return HEADER_PACE_NOTES
+    if file_filter == FILE.FILTER_TPCP:
+        return HEADER_CHECKPOINTS
     return ()
 
 

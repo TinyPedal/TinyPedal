@@ -43,11 +43,14 @@ from PySide2.QtWidgets import (
     QVBoxLayout,
 )
 
-from .. import api, cfg
-from ..constant import DATA
+from .. import api, cfg, minfo
+from ..constant import DATA, FILE
+from ..userfile.checkpoint import split_checkpoints
 from ..userfile.track_notes import (
+    COLUMN_CHECKPOINT,
     COLUMN_DISTANCE,
     COLUMN_TAGS,
+    NOTESTYPE_CHECKPOINT,
     NOTESTYPE_PACE,
     NOTESTYPE_TRACK,
     TAG_PITNOTES,
@@ -77,17 +80,26 @@ def set_file_path(notes_type: str, filename: str = "") -> str:
     """Set file path"""
     if notes_type == NOTESTYPE_PACE:
         filepath = cfg.path.pace_notes
+    elif notes_type == NOTESTYPE_CHECKPOINT:
+        filepath = cfg.path.checkpoints
+        if filename and not filename.endswith(FILE.EXT_TPCP):
+            filename += FILE.EXT_TPCP
     else:
         filepath = cfg.path.track_notes
     return f"{filepath}{filename}"
 
 
 class TrackNotesEditor(BaseEditor):
-    """Track & pace notes editor"""
+    """Track & pace notes editor, or checkpoints editor
 
-    def __init__(self, parent):
+    Args:
+        checkpoints_mode: whether to edit checkpoints only, instead of track & pace notes.
+    """
+
+    def __init__(self, parent, checkpoints_mode: bool = False):
         super().__init__(parent)
-        self.set_utility_title("Track Notes Editor")
+        self.checkpoints_mode = checkpoints_mode
+        self.set_utility_title("Checkpoint Editor" if checkpoints_mode else "Track Notes Editor")
 
         self.decimals = 2
         self.notes_type = None
@@ -110,7 +122,10 @@ class TrackNotesEditor(BaseEditor):
         #splitter.setStretchFactor(0,1)
 
         # Init setting & table
-        self.create_pacenotes()
+        if checkpoints_mode:
+            self.create_checkpoints()
+        else:
+            self.create_pacenotes()
 
         # Set layout
         layout_main = QVBoxLayout()
@@ -167,19 +182,26 @@ class TrackNotesEditor(BaseEditor):
         # File menu
         file_menu = QMenu(self)
 
-        create_pacenotes = file_menu.addAction("New Pace Notes")
-        create_pacenotes.triggered.connect(self.create_pacenotes)
+        if self.checkpoints_mode:
+            create_checkpoints = file_menu.addAction("New Checkpoints")
+            create_checkpoints.triggered.connect(self.create_checkpoints)
 
-        create_tracknotes = file_menu.addAction("New Track Notes")
-        create_tracknotes.triggered.connect(self.create_tracknotes)
+            open_checkpoints = file_menu.addAction("Open Checkpoints")
+            open_checkpoints.triggered.connect(self.load_checkpoints_file)
+        else:
+            create_pacenotes = file_menu.addAction("New Pace Notes")
+            create_pacenotes.triggered.connect(self.create_pacenotes)
 
-        file_menu.addSeparator()
+            create_tracknotes = file_menu.addAction("New Track Notes")
+            create_tracknotes.triggered.connect(self.create_tracknotes)
 
-        open_pacenotes = file_menu.addAction("Open Pace Notes")
-        open_pacenotes.triggered.connect(self.load_pacenotes_file)
+            file_menu.addSeparator()
 
-        open_tracknotes = file_menu.addAction("Open Track Notes")
-        open_tracknotes.triggered.connect(self.load_tracknotes_file)
+            open_pacenotes = file_menu.addAction("Open Pace Notes")
+            open_pacenotes.triggered.connect(self.load_pacenotes_file)
+
+            open_tracknotes = file_menu.addAction("Open Track Notes")
+            open_tracknotes.triggered.connect(self.load_tracknotes_file)
 
         button_file = CompactButton("File", has_menu=True)
         button_file.setMenu(file_menu)
@@ -202,8 +224,20 @@ class TrackNotesEditor(BaseEditor):
         self.button_showmap.setChecked(True)
         self.button_showmap.clicked.connect(self.toggle_trackmap_panel)
 
-        button_add = CompactButton("Add")
-        button_add.clicked.connect(self.add_notes)
+        # Add menu
+        add_menu = QMenu(self)
+
+        add_empty = add_menu.addAction("Empty")
+        add_empty.triggered.connect(self.add_notes)
+
+        add_frommap = add_menu.addAction("From Map")
+        add_frommap.triggered.connect(self.add_notes_from_map)
+
+        add_fromtele = add_menu.addAction("From Telemetry")
+        add_fromtele.triggered.connect(self.add_notes_from_tele)
+
+        button_add = CompactButton("Add", has_menu=True)
+        button_add.setMenu(add_menu)
 
         button_sort = CompactButton("Sort")
         button_sort.clicked.connect(self.sort_notes)
@@ -269,17 +303,32 @@ class TrackNotesEditor(BaseEditor):
         """Load track notes file"""
         self.create_new_file(NOTESTYPE_TRACK)
 
+    def create_checkpoints(self):
+        """Create checkpoints file"""
+        self.create_new_file(NOTESTYPE_CHECKPOINT)
+
     def create_new_file(self, notes_type: str):
         """Create new file"""
         if not self.confirm_discard():
             return
 
+        track_name = self.get_track_name()
         self.set_notes_type(notes_type)
-        self.filename_entry.setText(self.get_track_name())
+        self.filename_entry.setText(track_name)
         self.notes_metadata.update(create_notes_metadata())
-        self.refresh_table([])
-        self.add_notes()
+        # Start from current checkpoints (default sector checkpoints) of same track
+        if notes_type == NOTESTYPE_CHECKPOINT and is_session_track(track_name):
+            names = minfo.checkpoint.names
+            self.refresh_table([
+                {COLUMN_DISTANCE: pos, COLUMN_CHECKPOINT: names[index] if index < len(names) else ""}
+                for index, pos in enumerate(minfo.checkpoint.positions)
+            ])
+        else:
+            self.refresh_table([])
+        if self.table_notes.rowCount() == 0:
+            self.add_notes()
         self.set_unmodified()
+        self.mark_positions_on_map()
 
     def load_pacenotes_file(self):
         """Load pace notes file"""
@@ -288,6 +337,10 @@ class TrackNotesEditor(BaseEditor):
     def load_tracknotes_file(self):
         """Load track notes file"""
         self.load_from_file(NOTESTYPE_TRACK)
+
+    def load_checkpoints_file(self):
+        """Load checkpoints file"""
+        self.load_from_file(NOTESTYPE_CHECKPOINT)
 
     def load_from_file(self, notes_type: str):
         """Load notes from file"""
@@ -436,6 +489,22 @@ class TrackNotesEditor(BaseEditor):
         self.add_table_row(row_index)
         self.table_notes.setCurrentCell(row_index, 0)
 
+    def add_notes_from_map(self):
+        """Add new notes entry at selected map position"""
+        self.add_notes_at(float(self.trackmap.map_seek_dist))
+
+    def add_notes_from_tele(self):
+        """Add new notes entry at current vehicle position"""
+        self.add_notes_at(api.read.lap.distance())
+
+    def add_notes_at(self, position: float):
+        """Add new notes entry at position"""
+        row_index = self.table_notes.rowCount()
+        self.add_table_row(row_index, {COLUMN_DISTANCE: round(position, self.decimals)})
+        self.table_notes.setCurrentCell(row_index, 0)
+        self.set_modified()
+        self.mark_positions_on_map()
+
     def insert_notes(self, row_offset: int = 0):
         """Insert new notes entry"""
         row_index = self.table_notes.currentRow() + row_offset
@@ -511,6 +580,9 @@ class TrackNotesEditor(BaseEditor):
             QMessageBox.warning(self, "Error", "Nothing to save.")
             return
 
+        if notes_type == NOTESTYPE_CHECKPOINT and not os.path.splitext(filename_full)[1]:
+            filename_full += FILE.EXT_TPCP
+
         filepath = os.path.dirname(filename_full) + "/"
         filename = os.path.basename(filename_full)
         save_notes_file(
@@ -523,8 +595,22 @@ class TrackNotesEditor(BaseEditor):
         )
         self.filename_entry.setText(filename)
         self.set_unmodified()
+        if notes_type == NOTESTYPE_CHECKPOINT:
+            self.apply_checkpoints(filename, output_notes)
         msg_text = f"Notes saved at:<br><b>{filename_full}</b>"
         QMessageBox.information(self, "Saved", msg_text)
+
+    @staticmethod
+    def apply_checkpoints(filename: str, output_notes: list[dict]):
+        """Apply saved checkpoints to current session if same track"""
+        track_name, extension = os.path.splitext(filename)
+        if extension == FILE.EXT_TPCP and is_session_track(track_name):
+            positions, names = split_checkpoints(
+                ((note[COLUMN_DISTANCE], note[COLUMN_CHECKPOINT]) for note in output_notes),
+                api.read.lap.track_length(),
+            )
+            minfo.checkpoint.names = names
+            minfo.checkpoint.positions = positions
 
     def column_selection_count(self, column_index: int = 0) -> int:
         """Column selection count"""
@@ -598,6 +684,8 @@ class TrackNotesEditor(BaseEditor):
 
     def add_tag(self, tag_name: str):
         """Add tag"""
+        if COLUMN_TAGS not in self.notes_header:
+            return
         column_index = 3
         row_indexes = {data.row() for data in self.table_notes.selectedIndexes()}
         for row_index in row_indexes:
@@ -608,6 +696,8 @@ class TrackNotesEditor(BaseEditor):
 
     def clear_tag(self):
         """Remove all tags"""
+        if COLUMN_TAGS not in self.notes_header:
+            return
         if self.confirm_operation("Clear Tag", "Clear all tags from selected notes?"):
             column_index = 3
             row_indexes = {data.row() for data in self.table_notes.selectedIndexes()}
@@ -636,6 +726,11 @@ class TrackNotesEditor(BaseEditor):
         if not track_name:
             return self.trackmap.map_filename
         return track_name
+
+
+def is_session_track(track_name: str) -> bool:
+    """Whether track name is same as current session track name"""
+    return track_name != "" and track_name == api.read.session.track_name()
 
 
 class MetaDataEditor(BaseDialog):

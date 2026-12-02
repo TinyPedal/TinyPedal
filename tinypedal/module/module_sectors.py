@@ -25,7 +25,8 @@ from __future__ import annotations
 from .. import api, minfo, realtime_state
 from ..constant import DATA
 from ..decorator import generator_init
-from ..module_info import SectorData
+from ..module_info import CheckpointInfo, SectorData
+from ..userfile.checkpoint import load_checkpoints_file
 from ..userfile.sector_best import load_sector_best_file, save_sector_best_file
 from ..validator import valid_sectors
 from ._base import DataModule
@@ -48,6 +49,11 @@ class Realtime(DataModule):
             output_alltime=minfo.sectors.allTimeBest,
             filepath=self.cfg.path.sector_best,
         )
+        gen_load_checkpoints = load_checkpoints(
+            output=minfo.checkpoint,
+            filepath=self.cfg.path.checkpoints,
+            default_splits=max(int(self.mcfg["default_checkpoint_splits"]), 0),
+        )
 
         while not _event_wait(update_interval):
             if realtime_state.active or vehicle_resets != realtime_state.resets:
@@ -59,6 +65,7 @@ class Realtime(DataModule):
 
                 # Run calculation
                 gen_record_sectors.send(vehicle_resets)
+                gen_load_checkpoints.send(vehicle_resets)
 
             else:
                 if reset:
@@ -177,3 +184,37 @@ def calc_sector_time(output: SectorData, last_sector_time: float, sector_idx: in
     output.sectorIndex = sector_idx
     if no_delta_sector is not None:
         output.noDeltaSector = no_delta_sector
+
+
+@generator_init
+def load_checkpoints(output: CheckpointInfo, filepath: str, default_splits: int):
+    """Load checkpoints of current track, only once after each reset
+
+    If checkpoints file is not available, split track evenly
+    into default checkpoints (last one at finish line), if enabled.
+    """
+    last_reset = None  # reset check
+
+    while True:
+        reset = yield None
+
+        # Reset
+        if last_reset != reset:
+            # Delay reset until driving
+            if not realtime_state.active:
+                continue
+            last_reset = reset
+
+            track_length = api.read.lap.track_length()
+            positions, names = load_checkpoints_file(
+                filepath=filepath,
+                filename=api.read.session.track_name(),
+                track_length=track_length,
+            )
+            if not positions and default_splits:
+                split_length = track_length / default_splits
+                if split_length > 0:
+                    positions = tuple(
+                        split_length * index for index in range(1, default_splits + 1))
+            output.names = names
+            output.positions = positions

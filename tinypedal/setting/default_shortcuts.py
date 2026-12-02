@@ -75,6 +75,7 @@ SHORTCUTS_GENERAL = generate_shortcut_setting(
         "spectate_previous_driver",
         "pace_notes_playback",
         "cycle_deltabest_source",
+        "cycle_checkpoint_reference_lap",
         "restart_application",
         "quit_application",
     ),
