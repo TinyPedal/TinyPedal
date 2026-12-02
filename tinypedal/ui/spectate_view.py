@@ -181,6 +181,9 @@ class SpectateList(QWidget):
                 if driver_name == selected_name:
                     selected_slot = driver_slot
 
+        if selected_name == "":
+            selected_slot = -1
+
         driver_list.sort(key=str.lower)
         listbox.clear()
         listbox.addItem(self._driver_none)

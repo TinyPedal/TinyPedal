@@ -81,7 +81,7 @@ def load_checkpoints_file(
         split_length = track_length / default_splits
         if split_length > 0:
             positions = tuple(
-                split_length * index for index in range(1, default_splits + 1))
+                split_length * index for index in range(1, default_splits))
         return positions, names
     return split_checkpoints(
         ((note[COLUMN_DISTANCE], note.get(COLUMN_CHECKPOINT, "")) for note in notes_parsed[0]),
