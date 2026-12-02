@@ -94,6 +94,15 @@ def set_notes_header(notes_type: str) -> tuple[str, ...]:
     return HEADER_TRACK_NOTES
 
 
+def set_notes_extension(notes_type: str) -> str:
+    """Set notes extension"""
+    if notes_type == NOTESTYPE_PACE:
+        return FILE.EXT_TPPN
+    if notes_type == NOTESTYPE_CHECKPOINT:
+        return FILE.EXT_TPCP
+    return FILE.EXT_TPTN
+
+
 def set_notes_header_by_filter(file_filter: str) -> tuple[str, ...]:
     """Set notes header by file filter"""
     if file_filter == FILE.FILTER_TPTN:
@@ -206,8 +215,13 @@ def parse_csv_notes_only(notes_file: Iterable[str], table_header: tuple[str, ...
 
 
 def load_notes_file(
-    filepath: str, filename: str, table_header: tuple[str, ...],
-    parser: Callable = parse_csv_notes, extension: str = ""):
+    filepath: str,
+    filename: str,
+    table_header: tuple[str, ...],
+    parser: Callable = parse_csv_notes,
+    extension: str = "",
+    notes_type: str = NOTESTYPE_TRACK,
+):
     """Load notes file"""
     try:
         filename_full = f"{filepath}{filename}{extension}"
@@ -218,9 +232,9 @@ def load_notes_file(
             return parser(temp_file, table_header)
 
     except FileNotFoundError:
-        logger.info("MISSING: track notes (%s) data", extension)
+        logger.info("MISSING: %s (%s) data", notes_type, extension)
     except (AttributeError, IndexError, KeyError, TypeError, ValueError, OSError):
-        logger.info("MISSING: invalid track notes (%s) data", extension)
+        logger.info("MISSING: invalid %s (%s) data", notes_type, extension)
     return None
 
 

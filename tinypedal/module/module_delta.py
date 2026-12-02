@@ -186,10 +186,6 @@ def calc_delta_time(
                 filename=combo_name,
                 defaults=(DATA.DELTA_DEFAULT, DATA.MAX_SECONDS)
             )
-            output.deltaBestData = delta_array_best
-            output.deltaSessionData = delta_array_session
-            output.deltaStintData = delta_array_stint
-            output.deltaLastData = DATA.DELTA_DEFAULT
             delta_array_raw = [DATA.DELTA_ZERO]  # distance, laptime
             delta_array_last = DATA.DELTA_DEFAULT  # last lap
 
@@ -206,6 +202,11 @@ def calc_delta_time(
             pos_recorded = 0.0  # last recorded vehicle position
             pos_last = 0.0  # last checked vehicle position
             pos_synced_last = 0.0  # last synced estimated vehicle position
+
+            output.deltaBestData = delta_array_best
+            output.deltaSessionData = delta_array_session
+            output.deltaStintData = delta_array_stint
+            output.deltaLastData = delta_array_last
 
         # Read telemetry
         lap_number = api.read.lap.completed()
@@ -255,8 +256,12 @@ def calc_delta_time(
                 validating = 0
             elif timer > 1 and laptime_last > 0:  # is valid laptime
                 # Set end value at finish line (track length), synced with last lap time
-                pos_end = max(api.read.lap.track_length(), delta_array_last[-1][0] + 0.1)
-                delta_array_last += ((pos_end, laptime_last),)
+                delta_array_last += (
+                    (
+                        max(api.read.lap.track_length(), delta_array_last[-1][0] + 0.1),
+                        laptime_last,
+                    ),
+                )
                 output.deltaLastData = delta_array_last
                 # Update laptime pace
                 if not is_pit_lap:

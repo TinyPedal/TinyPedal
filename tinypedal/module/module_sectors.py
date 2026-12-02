@@ -210,11 +210,7 @@ def load_checkpoints(output: CheckpointInfo, filepath: str, default_splits: int)
                 filepath=filepath,
                 filename=api.read.session.track_name(),
                 track_length=track_length,
+                default_splits=default_splits,
             )
-            if not positions and default_splits:
-                split_length = track_length / default_splits
-                if split_length > 0:
-                    positions = tuple(
-                        split_length * index for index in range(1, default_splits + 1))
             output.names = names
             output.positions = positions

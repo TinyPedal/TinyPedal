@@ -23,7 +23,6 @@ Checkpoint file function
 from __future__ import annotations
 
 import logging
-import os
 from typing import Iterable
 
 from ..constant import FILE
@@ -31,6 +30,7 @@ from .track_notes import (
     COLUMN_CHECKPOINT,
     COLUMN_DISTANCE,
     HEADER_CHECKPOINTS,
+    NOTESTYPE_CHECKPOINT,
     load_notes_file,
 )
 
@@ -59,7 +59,11 @@ def split_checkpoints(
 
 
 def load_checkpoints_file(
-    filepath: str, filename: str, track_length: float = 0.0, extension: str = FILE.EXT_TPCP
+    filepath: str,
+    filename: str,
+    extension: str = FILE.EXT_TPCP,
+    track_length: float = 0.0,
+    default_splits: int = 0,
 ) -> tuple[tuple[float, ...], tuple[str, ...]]:
     """Load checkpoints file (*.tpcp)
 
@@ -68,12 +72,17 @@ def load_checkpoints_file(
     Returns:
         Checkpoint positions & names, empty if file not found or invalid.
     """
-    if not filename or not os.path.exists(f"{filepath}{filename}{extension}"):
-        logger.info("MISSING: checkpoints (%s) data", extension)
-        return (), ()
-    notes_parsed = load_notes_file(filepath, filename, HEADER_CHECKPOINTS, extension=extension)
+    positions = ()
+    names = ()
+    notes_parsed = load_notes_file(filepath, filename, HEADER_CHECKPOINTS, extension=extension, notes_type=NOTESTYPE_CHECKPOINT)
     if notes_parsed is None:
-        return (), ()
+        if default_splits < 1:
+            return positions, names
+        split_length = track_length / default_splits
+        if split_length > 0:
+            positions = tuple(
+                split_length * index for index in range(1, default_splits + 1))
+        return positions, names
     return split_checkpoints(
         ((note[COLUMN_DISTANCE], note.get(COLUMN_CHECKPOINT, "")) for note in notes_parsed[0]),
         track_length,

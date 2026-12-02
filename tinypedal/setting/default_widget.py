@@ -316,10 +316,10 @@ WIDGET_DEFAULT = {
     "checkpoint": {
         "enable": False,
         "update_interval": 20,
-        "position_x": 873,
-        "position_y": 300,
+        "position_x": 370,
+        "position_y": 70,
         "font_name": "Consolas",
-        "font_size": 17,
+        "font_size": 15,
         "font_weight": "Bold",
         "enable_auto_font_offset": True,
         "font_offset_vertical": 0,
