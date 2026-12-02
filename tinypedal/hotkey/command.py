@@ -29,7 +29,11 @@ from functools import partial
 from .. import api, app_signal, cfg, mctrl, overlay_signal, realtime_state, wctrl
 from ..constant import CONFIG, FILE
 from ..decorator import constantclass
-from ..regex_pattern import CFG_CHECKPOINT_REFERENCE_LAP, CFG_DELTABEST_SOURCE, CHOICE_COMMON
+from ..regex_pattern import (
+    CFG_CHECKPOINT_REFERENCE_LAP,
+    CFG_DELTABEST_SOURCE,
+    CHOICE_COMMON,
+)
 from ..setting.default_module import MODULE_FILENAME
 from ..setting.default_shortcuts import SHORTCUTS_PRESET
 from ..setting.default_widget import WIDGET_FILENAME
@@ -37,6 +41,28 @@ from ..setting.default_widget import WIDGET_FILENAME
 logger = logging.getLogger(__name__)
 
 
+# Misc function
+def _select_next_index(current: str, data: list | tuple):
+    """Select next index"""
+    next_index = 0
+    if current in data:
+        next_index = data.index(current) + 1
+        if next_index >= len(data):
+            next_index = 0
+    return next_index
+
+
+def _select_prev_index(current: str, data: list | tuple):
+    """Select previous index"""
+    prev_index = 0
+    if current in data:
+        prev_index = data.index(current) - 1
+        if prev_index < 0:
+            prev_index = max(len(data) - 1, 0)
+    return prev_index
+
+
+# Hotkey function
 def hotkey_module_toggle(module_name: str):
     """Command - module toggle"""
     mctrl.toggle(module_name)
@@ -92,11 +118,7 @@ def hotkey_select_next_api():
     """Command - select next api"""
     api_name = api.name
     api_list = api.available
-    next_index = 0
-    if api_name in api_list:
-        next_index = api_list.index(api_name) + 1
-        if next_index >= len(api_list):
-            next_index = 0
+    next_index = _select_next_index(api_name, api_list)
     cfg.selected_api = api_list[next_index]
     if cfg.telemetry["enable_api_selection_from_preset"]:
         save_type = CONFIG.TYPE_SETTING
@@ -111,12 +133,8 @@ def hotkey_select_previous_api():
     """Command - select previous api"""
     api_name = api.name
     api_list = api.available
-    next_index = 0
-    if api_name in api_list:
-        next_index = api_list.index(api_name) - 1
-        if next_index < 0:
-            next_index = max(len(api_list) - 1, 0)
-    cfg.selected_api = api_list[next_index]
+    prev_index = _select_prev_index(api_name, api_list)
+    cfg.selected_api = api_list[prev_index]
     if cfg.telemetry["enable_api_selection_from_preset"]:
         save_type = CONFIG.TYPE_SETTING
     else:
@@ -152,11 +170,7 @@ def hotkey_load_next_preset():
     """Command - load next preset (in ascending order)"""
     preset_list = cfg.preset_files(by_date=False, reverse=False)
     loaded_preset = cfg.filename.setting[:-5]
-    next_index = 0
-    if loaded_preset in preset_list:
-        next_index = preset_list.index(loaded_preset) + 1
-        if next_index >= len(preset_list):
-            next_index = 0
+    next_index = _select_next_index(loaded_preset, preset_list)
     cfg.set_next_to_load(f"{preset_list[next_index]}{FILE.EXT_JSON}")
     app_signal.reload.emit(True)
 
@@ -165,12 +179,8 @@ def hotkey_load_previous_preset():
     """Command - load previous preset (in ascending order)"""
     preset_list = cfg.preset_files(by_date=False, reverse=False)
     loaded_preset = cfg.filename.setting[:-5]
-    next_index = 0
-    if loaded_preset in preset_list:
-        next_index = preset_list.index(loaded_preset) - 1
-        if next_index < 0:
-            next_index = max(len(preset_list) - 1, 0)
-    cfg.set_next_to_load(f"{preset_list[next_index]}{FILE.EXT_JSON}")
+    prev_index = _select_prev_index(loaded_preset, preset_list)
+    cfg.set_next_to_load(f"{preset_list[prev_index]}{FILE.EXT_JSON}")
     app_signal.reload.emit(True)
 
 
@@ -237,16 +247,8 @@ def hotkey_cycle_deltabest_source():
     deltabest_options = cfg.user.setting["deltabest"]
     current_source = deltabest_options["deltabest_source"]
     available_sources = CHOICE_COMMON[CFG_DELTABEST_SOURCE]
-    next_source = available_sources[0]
-    break_next = False
-    for name_source in available_sources:
-        if name_source == current_source:
-            break_next = True
-            continue
-        if break_next:
-            next_source = name_source
-            break
-    deltabest_options["deltabest_source"] = next_source
+    next_index = _select_next_index(current_source, available_sources)
+    deltabest_options["deltabest_source"] = available_sources[next_index]
     wctrl.reload("deltabest")
     cfg.save()
 
@@ -254,12 +256,9 @@ def hotkey_cycle_deltabest_source():
 def hotkey_cycle_checkpoint_reference_lap():
     """Command - cycle checkpoint reference lap"""
     checkpoint_options = cfg.user.setting["checkpoint"]
-    available_sources = CHOICE_COMMON[CFG_CHECKPOINT_REFERENCE_LAP]
     current_source = checkpoint_options["checkpoint_reference_lap"]
-    if current_source in available_sources:
-        next_index = (available_sources.index(current_source) + 1) % len(available_sources)
-    else:
-        next_index = 0
+    available_sources = CHOICE_COMMON[CFG_CHECKPOINT_REFERENCE_LAP]
+    next_index = _select_next_index(current_source, available_sources)
     checkpoint_options["checkpoint_reference_lap"] = available_sources[next_index]
     wctrl.reload("checkpoint")
     cfg.save()

@@ -314,9 +314,10 @@ Track map is stored as `SVG` vector image format (.svg extension) under `TinyPed
 
 Data recording is handled by [Mapping Module](#mapping-module).
 
-The SVG vector map data contains two coordinate paths:
-* First is global x,y position path, used for drawing track map.
-* Second is corresponding track distance and elevation path, used for drawing elevation plot.
+The SVG vector map data contains multiple datasets:
+* map, is the global x,y position path, used for drawing track map.
+* dist, is the corresponding track distance and elevation path, used for drawing elevation plot.
+* corner, is the corner distance and alignment, used for drawing corner number.
 
 Each sector position index is also stored in SVG file for finding sector coordinates.
 
@@ -1620,9 +1621,11 @@ To remove all tags from specific notes, select one or more notes, right-click an
 
 
 ## Checkpoint editor
-**Checkpoint editor allows to create and edit checkpoints for [Checkpoint](#checkpoint) Widget, which can be accessed from `Tools` menu in main window.**
+**Checkpoint editor allows to create and edit checkpoints, which can be accessed from `Tools` menu in main window.**
 
-Checkpoint editor uses same editor as [Track Notes Editor](#track-notes-editor), but only edits [Checkpoints](#checkpoints) files.
+**Important notes:** The editor does not provide `undo` function.
+
+Checkpoint editor is similar to [Track Notes Editor](#track-notes-editor), but only edits [Checkpoints](#checkpoints) files, which is used by [Checkpoint](#checkpoint) Widget.
 
 The table view consists of multiple columns:
 * `distance` column defines track position (in meters) of a checkpoint.
@@ -1638,6 +1641,8 @@ To create or open checkpoints, click `File` and select `New Checkpoints` or `Ope
 **Track corner editor allows to edit track corner number for track map, which can be accessed from `Tools` menu in main window.**
 
 **Important notes:** The editor does not provide `undo` function.
+
+Track corner editor is similar to [Track Notes Editor](#track-notes-editor), but only edits track corner number in [Track Map](#track-map) files.
 
 The editor consists of two panel views:
 * Left panel is the `Track Map Viewer`, which can be used to visualize track map and providing analytic info for editing. See [Track Map Viewer](#track-map-viewer) section for details.
@@ -1841,7 +1846,7 @@ Enable notes module.
 
 
 ## Sectors module
-**This module provides sectors timing data, and loads [Checkpoints](#checkpoints) file of current track.**
+**This module provides sectors timing and checkpoints data.**
 
     module_sectors
 Enable sectors module.
@@ -2195,7 +2200,7 @@ Reference laps are taken from deltabest data of [Delta Module](#delta-module), n
 0 = vertical layout, 1 = horizontal layout.
 
     checkpoint_reference_lap
-Set reference lap that checkpoint time & speed are compared against. Available values are: `Best` = all time best lap of current track & vehicle class, `Session` = session best lap, `Stint` = stint best lap (reset when vehicle stopped in pit), `Last` = last valid lap. Default is `Best`. Reference lap can also be cycled with `cycle_checkpoint_reference_lap` [Hotkey](#hotkey).
+Set reference lap that checkpoint time & speed are compared against. Available values are: `Best` = all time best lap of current track & vehicle class, `Session` = session best lap, `Stint` = stint best lap (reset when vehicle stopped in pit), `Last` = last valid lap. Default is `Best`. Reference lap can also be cycled with `cycle_checkpoint_reference_lap` [Global Hotkey](#hotkey).
 
     display_duration
 Set display duration (in seconds) after passing a checkpoint. Widget is hidden after display duration ends. Default is `3` seconds. Set to `0` to keep last checkpoint info visible. Widget is always visible while in garage, for positioning.
@@ -2391,7 +2396,7 @@ Set low integrity threshold for displaying warning indication.
 Swap time gain and loss color between font and background color.
 
     deltabest_source
-Set lap time source for deltabest display. Available values are: `Best` = all time best lap time, `Session` = session best lap time, `Stint` = stint best lap time, `Last` = last lap time. This option can be changed on fly via [global hotkey](#hotkey).
+Set lap time source for deltabest display. Available values are: `Best` = all time best lap time, `Session` = session best lap time, `Stint` = stint best lap time, `Last` = last lap time. This option can be changed on fly via [Global Hotkey](#hotkey).
 
     show_delta_bar
 Show visualized delta bar.
