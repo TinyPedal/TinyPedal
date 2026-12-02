@@ -12,6 +12,7 @@ settings/
 trackmap/
 pacenotes/
 tracknotes/
+checkpoints/
 carsetups/
 
 # pipenv stuff
