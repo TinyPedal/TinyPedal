@@ -54,7 +54,6 @@ class Realtime(Overlay):
 
         # Config variable
         bar_padx = self.set_padding(self.wcfg["font_size"], self.wcfg["bar_padding"])
-        self.display_duration = self.wcfg["display_duration"]
         self.unit_speed = set_unit_speed(self.cfg.units["speed_unit"])
         self.time_decimals = max(int(self.wcfg["time_delta_decimal_places"]), 0)
         self.speed_decimals = max(int(self.wcfg["speed_delta_decimal_places"]), 0)
@@ -140,15 +139,12 @@ class Realtime(Overlay):
         self.lap_start = 0.0  # elapsed time at start line of current lap
         self.samples = deque(maxlen=SPEED_SAMPLES + 1)  # recent (distance, elapsed, lap time)
         self.pending = None  # crossed checkpoint, waiting for next sample to calculate speed
-        self.crossed_elapsed = -1.0  # elapsed time at last crossing, -1 if none
 
         # Last data
         self.last_auto_hide = False
 
     def timerEvent(self, event):
         """Update when vehicle on track"""
-        in_garage = api.read.vehicle.in_garage()  # always show in garage, for positioning
-
         # Reset next checkpoint if checkpoints changed
         positions = minfo.checkpoint.positions
         if self.positions is not positions:
@@ -156,24 +152,10 @@ class Realtime(Overlay):
             self.next_index = bisect_right(positions, max(self.last_pos, 0))
             self.pending = None
 
-        # Auto hide if no checkpoints available
-        if not positions:
-            self.update_auto_hide(
-                not in_garage and self.wcfg["enable_auto_hide_if_not_available"])
-            return
-
         # Update only if position changed
         pos_curr = api.read.lap.distance()
         if pos_curr != self.last_pos and pos_curr >= 0:
             self.update_position(pos_curr)
-
-        # Auto hide after display duration
-        if in_garage or self.display_duration <= 0:
-            self.update_auto_hide(False)
-        else:
-            elapsed = api.read.timing.elapsed() - self.crossed_elapsed
-            self.update_auto_hide(
-                self.crossed_elapsed < 0 or not 0 <= elapsed <= self.display_duration)
 
     # Checkpoint methods
     def update_position(self, pos_curr: float):
@@ -255,7 +237,6 @@ class Realtime(Overlay):
             self.update_time(self.bar_time, laptime - ref_time, has_reference)
         if self.wcfg["show_speed_delta"]:
             self.update_speed(self.bar_speed, speed - ref_speed, has_reference and ref_speed > 0)
-        self.crossed_elapsed = sample[1]
 
     # GUI update methods
     def update_index(self, target, index, total):
@@ -284,19 +265,6 @@ class Realtime(Overlay):
         target.text = self.format_speed(data, has_reference)
         target.fg, target.bg = self.speed_color[self.color_index(data < 0, has_reference)]
         target.update()
-
-    def update_auto_hide(self, auto_hide):
-        """Auto hide"""
-        if self.last_auto_hide != auto_hide:
-            self.last_auto_hide = auto_hide
-            if self.wcfg["show_checkpoint_index"]:
-                self.bar_index.setHidden(auto_hide)
-            if self.wcfg["show_checkpoint_name"]:
-                self.bar_name.setHidden(auto_hide)
-            if self.wcfg["show_time_delta"]:
-                self.bar_time.setHidden(auto_hide)
-            if self.wcfg["show_speed_delta"]:
-                self.bar_speed.setHidden(auto_hide)
 
     # Additional methods
     def set_delta_color(self, name: str) -> tuple[tuple[str, str], ...]:

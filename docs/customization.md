@@ -2202,12 +2202,6 @@ Reference laps are taken from deltabest data of [Delta Module](#delta-module), n
     checkpoint_reference_lap
 Set reference lap that checkpoint time & speed are compared against. Available values are: `Best` = all time best lap of current track & vehicle class, `Session` = session best lap, `Stint` = stint best lap (reset when vehicle stopped in pit), `Last` = last valid lap. Default is `Best`. Reference lap can also be cycled with `cycle_checkpoint_reference_lap` [Global Hotkey](#hotkey).
 
-    display_duration
-Set display duration (in seconds) after passing a checkpoint. Auto hide checkpoint info after display duration ends. Set to `-1` to always show last checkpoint info. Default is `-1`.
-
-    enable_auto_hide_if_not_available
-Auto hide if no checkpoints available for current track (except while in garage).
-
     show_checkpoint_index
 Show passed checkpoint index and total number of checkpoints, for example `CP 2/5`.
 

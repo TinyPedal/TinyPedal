@@ -328,8 +328,6 @@ WIDGET_DEFAULT = {
         "bar_padding": 0.3,
         "bar_gap": 2,
         "checkpoint_reference_lap": "Best",
-        "display_duration": -1,
-        "enable_auto_hide_if_not_available": True,
         "show_checkpoint_index": True,
         "checkpoint_index_prefix": "CP ",
         "font_color_checkpoint_index": "#FFFFFF",
