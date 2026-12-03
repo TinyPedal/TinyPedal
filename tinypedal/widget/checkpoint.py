@@ -271,14 +271,18 @@ class Realtime(Overlay):
             delta_index_curr = calc.binary_search_higher_column(delta_source, lap_distance, 0, delta_end)
             refer_live = interp_delta(delta_source, delta_index_curr, lap_distance)
             curr_live = (lap_distance, current_laptime)
+
             curr_sector_time = curr_live[1] - self.live_curr[1]
+            if curr_sector_time <= 0:  # new lap check
+                curr_sector_time = current_laptime
+
             refer_sector_time = refer_live[1] - self.refer_curr[1]
+            if refer_sector_time <= 0:  # new lap check
+                refer_sector_time = refer_live[1]
 
             self.update_live_delta(self.bar_live_delta, curr_sector_time - refer_sector_time)
 
             if self.wcfg["show_sector_time"]:
-                if curr_sector_time <= 0:  # new lap check
-                    curr_sector_time = current_laptime
                 self.update_sector_time(self.bar_current_time, curr_sector_time)
 
         # Update once per checkpoint
