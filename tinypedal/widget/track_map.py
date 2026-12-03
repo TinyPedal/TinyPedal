@@ -342,26 +342,23 @@ class Realtime(Overlay):
                 )
 
         if self.wcfg["show_checkpoint_line"]:
-            self.draw_checkpoint_line(painter, pen)
+            self.draw_checkpoint_line(painter)
 
         if self.wcfg["show_corner_number"]:
             self.draw_corner_number(painter)
 
-    def draw_checkpoint_line(self, painter, pen):
+    def draw_checkpoint_line(self, painter):
         """Draw checkpoint line (from checkpoints file)"""
         scaled_coords = self.map_scaled
         raw_dists = minfo.mapping.elevations
         positions = minfo.checkpoint.positions
         if scaled_coords and raw_dists and positions:
-            map_length = raw_dists[-1][0]
+            pen = QPen()
             pen.setWidth(self.wcfg["checkpoint_line_width"])
             pen.setColor(self.wcfg["checkpoint_line_color"])
             painter.setPen(pen)
             end_node = len(scaled_coords) - 1
             for pos_dist in positions:
-                # Don't draw checkpoint that is very close to finish line
-                if map_length - pos_dist < 100:  # 100 meters
-                    continue
                 dist_index = calc.binary_search_higher_column(raw_dists, pos_dist, 0, end_node)
                 next_index = dist_index + 1
                 if next_index > end_node:

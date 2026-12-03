@@ -22,16 +22,10 @@ Checkpoint Widget
 
 from __future__ import annotations
 
-from bisect import bisect_right
-from collections import deque
-
 from .. import api, minfo
 from .. import calculation as calc
-from ..units import set_unit_speed
+from ..constant import DATA
 from ._base import Overlay
-
-MAX_POSITION_STEP = 100  # max position change (meters) per update, beyond is teleporting
-SPEED_SAMPLES = 2  # position samples on each side of checkpoint for average speed
 
 
 class Realtime(Overlay):
@@ -54,219 +48,326 @@ class Realtime(Overlay):
 
         # Config variable
         bar_padx = self.set_padding(self.wcfg["font_size"], self.wcfg["bar_padding"])
-        self.unit_speed = set_unit_speed(self.cfg.units["speed_unit"])
-        self.time_decimals = max(int(self.wcfg["time_delta_decimal_places"]), 0)
-        self.speed_decimals = max(int(self.wcfg["speed_delta_decimal_places"]), 0)
-        self.index_prefix = self.wcfg["checkpoint_index_prefix"]
-        self.time_prefix = self.wcfg["time_delta_prefix"]
-        self.speed_prefix = self.wcfg["speed_delta_prefix"]
-
         self.reference_source = f"delta{self.wcfg['checkpoint_reference_lap']}Data"
 
-        # Delta style (fg, bg): 0 gain, 1 loss, 2 no reference
-        self.time_color = self.set_delta_color("time")
-        self.speed_color = self.set_delta_color("speed")
+        self.delta_decimals = max(self.wcfg["delta_decimal_places"], 1)
+        text_delta = self.format_time_delta(0)
+        self.delta_width = len(text_delta)
+        self.index_prefix = self.wcfg["sector_index_prefix"]
+        text_sector_index = f"{self.index_prefix} -"
 
-        # Checkpoint index
-        if self.wcfg["show_checkpoint_index"]:
-            text_index = f"{self.index_prefix}0/0"
-            self.bar_index = self.set_rawtext(
-                text=text_index,
-                width=font_m.width * (len(text_index) + 2) + bar_padx,
+        # Current sector (live)
+        if self.wcfg["show_current_sector"]:
+            layout_live_delta = self.set_grid_layout(gap=self.wcfg["inner_gap"])
+            self.live_delta_color = self.set_delta_color("current")
+            self.bar_live_delta = self.set_rawtext(
+                text=text_delta,
+                padding=bar_padx,
+                width=font_m.width * self.delta_width,
                 fixed_height=font_m.height,
                 offset_y=font_m.voffset,
-                fg_color=self.wcfg["font_color_checkpoint_index"],
-                bg_color=self.wcfg["background_color_checkpoint_index"],
+                fg_color=self.live_delta_color[2][0],
+                bg_color=self.live_delta_color[2][1],
             )
+            layout_live_delta.addWidget(self.bar_live_delta, 0, 3)
+            if self.wcfg["show_sector_index"]:
+                self.bar_live_index = self.set_rawtext(
+                    text=text_sector_index,
+                    padding=bar_padx,
+                    width=font_m.width * len(text_sector_index),
+                    fixed_height=font_m.height,
+                    offset_y=font_m.voffset,
+                    fg_color=self.wcfg["font_color_current_sector_index"],
+                    bg_color=self.wcfg["background_color_current_sector_index"],
+                )
+                layout_live_delta.addWidget(self.bar_live_index, 0, 0)
+            if self.wcfg["show_target_time"]:
+                text_target_live = DATA.TEXT_NOLAPTIME
+                self.bar_target_live = self.set_rawtext(
+                    text=text_target_live,
+                    padding=bar_padx,
+                    width=font_m.width * len(text_target_live),
+                    fixed_height=font_m.height,
+                    offset_y=font_m.voffset,
+                    fg_color=self.wcfg["font_color_current_target_time"],
+                    bg_color=self.wcfg["background_color_current_target_time"],
+                )
+                layout_live_delta.addWidget(self.bar_target_live, 0, 1)
+            if self.wcfg["show_sector_time"]:
+                text_current_time = DATA.TEXT_NOLAPTIME
+                self.bar_current_time = self.set_rawtext(
+                    text=text_current_time,
+                    padding=bar_padx,
+                    width=font_m.width * len(text_current_time),
+                    fixed_height=font_m.height,
+                    offset_y=font_m.voffset,
+                    fg_color=self.wcfg["font_color_current_sector_time"],
+                    bg_color=self.wcfg["background_color_current_sector_time"],
+                )
+                layout_live_delta.addWidget(self.bar_current_time, 0, 2)
             self.set_primary_orient(
-                target=self.bar_index,
-                column=self.wcfg["display_order_checkpoint_index"],
+                target=layout_live_delta,
+                column=self.wcfg["display_order_current_sector"],
             )
 
-        # Checkpoint name
-        if self.wcfg["show_checkpoint_name"]:
-            self.name_width = max(int(self.wcfg["checkpoint_name_width"]), 1)
-            self.bar_name = self.set_rawtext(
-                width=font_m.width * self.name_width + bar_padx,
+        # Last sector
+        if self.wcfg["show_last_sector"]:
+            layout_last_delta = self.set_grid_layout(gap=self.wcfg["inner_gap"])
+            self.last_delta_color = self.set_delta_color("last")
+            self.bar_last_delta = self.set_rawtext(
+                text=text_delta,
+                padding=bar_padx,
+                width=font_m.width * self.delta_width,
                 fixed_height=font_m.height,
                 offset_y=font_m.voffset,
-                fg_color=self.wcfg["font_color_checkpoint_name"],
-                bg_color=self.wcfg["background_color_checkpoint_name"],
+                fg_color=self.last_delta_color[2][0],
+                bg_color=self.last_delta_color[2][1],
             )
+            layout_last_delta.addWidget(self.bar_last_delta, 0, 3)
+            if self.wcfg["show_sector_index"]:
+                self.bar_last_index = self.set_rawtext(
+                    text=text_sector_index,
+                    padding=bar_padx,
+                    width=font_m.width * len(text_sector_index),
+                    fixed_height=font_m.height,
+                    offset_y=font_m.voffset,
+                    fg_color=self.wcfg["font_color_last_sector_index"],
+                    bg_color=self.wcfg["background_color_last_sector_index"],
+                )
+                layout_last_delta.addWidget(self.bar_last_index, 0, 0)
+            if self.wcfg["show_target_time"]:
+                text_target_last = DATA.TEXT_NOLAPTIME
+                self.bar_target_last = self.set_rawtext(
+                    text=text_target_last,
+                    padding=bar_padx,
+                    width=font_m.width * len(text_target_last),
+                    fixed_height=font_m.height,
+                    offset_y=font_m.voffset,
+                    fg_color=self.wcfg["font_color_last_target_time"],
+                    bg_color=self.wcfg["background_color_last_target_time"],
+                )
+                layout_last_delta.addWidget(self.bar_target_last, 0, 1)
+            if self.wcfg["show_sector_time"]:
+                text_last_time = DATA.TEXT_NOLAPTIME
+                self.bar_last_time = self.set_rawtext(
+                    text=text_last_time,
+                    padding=bar_padx,
+                    width=font_m.width * len(text_last_time),
+                    fixed_height=font_m.height,
+                    offset_y=font_m.voffset,
+                    fg_color=self.wcfg["font_color_last_sector_time"],
+                    bg_color=self.wcfg["background_color_last_sector_time"],
+                )
+                layout_last_delta.addWidget(self.bar_last_time, 0, 2)
             self.set_primary_orient(
-                target=self.bar_name,
-                column=self.wcfg["display_order_checkpoint_name"],
+                target=layout_last_delta,
+                column=self.wcfg["display_order_last_sector"],
             )
-
-        # Time delta
-        if self.wcfg["show_time_delta"]:
-            text_time = self.format_time(0, True)
-            self.bar_time = self.set_rawtext(
-                text=text_time,
-                width=font_m.width * (len(text_time) + 1) + bar_padx,
-                fixed_height=font_m.height,
-                offset_y=font_m.voffset,
-                fg_color=self.time_color[2][0],
-                bg_color=self.time_color[2][1],
-            )
-            self.set_primary_orient(
-                target=self.bar_time,
-                column=self.wcfg["display_order_time_delta"],
-            )
-
-        # Speed delta
-        if self.wcfg["show_speed_delta"]:
-            text_speed = self.format_speed(0, True)
-            self.bar_speed = self.set_rawtext(
-                text=text_speed,
-                width=font_m.width * (len(text_speed) + 2) + bar_padx,
-                fixed_height=font_m.height,
-                offset_y=font_m.voffset,
-                fg_color=self.speed_color[2][0],
-                bg_color=self.speed_color[2][1],
-            )
-            self.set_primary_orient(
-                target=self.bar_speed,
-                column=self.wcfg["display_order_speed_delta"],
-            )
-
-        # Checkpoint data
-        self.positions = ()  # checkpoint positions of current track
-        self.next_index = 0  # next checkpoint index
-        self.last_pos = -1.0  # last position, -1 if not synced
-        self.lap_offset = 0.0  # total distance at start line of current lap
-        self.lap_valid = False  # whether current lap started from start line
-        self.lap_start = 0.0  # elapsed time at start line of current lap
-        self.samples = deque(maxlen=SPEED_SAMPLES + 1)  # recent (distance, elapsed, lap time)
-        self.pending = None  # crossed checkpoint, waiting for next sample to calculate speed
 
         # Last data
-        self.last_auto_hide = False
+        self.last_index = -1
+        self.last_dist = 0.0
+
+        self.refer_last = DATA.DELTA_ZERO
+        self.refer_curr = DATA.DELTA_ZERO
+        self.live_last = DATA.DELTA_ZERO
+        self.live_curr = DATA.DELTA_ZERO
 
     def timerEvent(self, event):
         """Update when vehicle on track"""
-        # Reset next checkpoint if checkpoints changed
-        positions = minfo.checkpoint.positions
-        if self.positions is not positions:
-            self.positions = positions
-            self.next_index = bisect_right(positions, max(self.last_pos, 0))
-            self.pending = None
+        lap_distance = minfo.delta.lapDistance
+        cp_distances = minfo.checkpoint.positions
+        delta_source = getattr(minfo.delta, self.reference_source)
+        current_laptime = api.read.timing.current_laptime()
 
-        # Update only if position changed
-        pos_curr = api.read.lap.distance()
-        if pos_curr != self.last_pos and pos_curr >= 0:
-            self.update_position(pos_curr)
+        total_index = len(cp_distances)
+        delta_end = len(delta_source) - 1
+        is_check_point = False
+        is_new_lap = False
+        curr_index = 0
 
-    # Checkpoint methods
-    def update_position(self, pos_curr: float):
-        """Update position sample, check crossing against next checkpoint only"""
-        track_length = api.read.lap.track_length()
-        pos_step = pos_curr - self.last_pos
-        pos_total = self.lap_offset + pos_curr  # continues over start line
-        is_new_lap = pos_step < MAX_POSITION_STEP - track_length < 0  # passed start line
-        if is_new_lap:
-            pos_step += track_length
-            pos_total += track_length
-        is_synced = self.last_pos >= 0 and 0 < pos_step < MAX_POSITION_STEP
-        self.last_pos = pos_curr
+        if total_index > 0 < delta_end:
 
-        # Teleporting or going backward, resync next checkpoint
-        if not is_synced:
-            self.next_index = bisect_right(self.positions, pos_curr)
-            self.lap_offset = 0.0
-            self.lap_valid = False
-            self.pending = None
-            self.samples.clear()
-            self.samples.append(
-                (pos_curr, api.read.timing.elapsed(), api.read.timing.current_laptime()))
-            return
+            # CP index
+            end_index = total_index - 1
+            curr_index = calc.binary_search_lower(cp_distances, lap_distance, 0, end_index)
+            if curr_index < 0:
+                curr_index = end_index
+            next_index = curr_index + 1
+            if next_index >= total_index:
+                next_index = 0
 
-        sample = pos_total, api.read.timing.elapsed(), api.read.timing.current_laptime()
-        self.samples.append(sample)
+            # Check new lap
+            if lap_distance > 20:
+                is_new_lap = self.last_dist > lap_distance
+                self.last_dist = lap_distance
 
-        # Output last crossed checkpoint with first sample after crossing
-        if self.pending:
-            self.update_crossing(sample)
+            if self.last_index != curr_index or is_new_lap:
+                self.last_index = curr_index
 
-        # Next checkpoint crossing
-        if self.next_index < len(self.positions):
-            pos_checkpoint = self.lap_offset + self.positions[self.next_index]
-            if pos_checkpoint <= sample[0]:
-                is_finish = is_new_lap and self.positions[self.next_index] >= track_length
-                if is_finish:
-                    # Exact lap time from lap start (elapsed time minus current lap time)
-                    laptime = sample[1] - sample[2] - self.lap_start
+                track_length = api.read.lap.track_length()
+                is_check_point = True
+
+                # Finish line (none checkpoint)
+                if is_new_lap:
+                    self.live_last = self.live_curr
+                    self.live_curr = (track_length, abs(api.read.timing.last_laptime()))
+
+                    cp_dist_last = cp_distances[-1]
+                    cp_dist_next = cp_distances[0]
+                    delta_index_last = calc.binary_search_higher_column(delta_source, cp_dist_last, 0, delta_end)
+                    delta_index_next = calc.binary_search_higher_column(delta_source, cp_dist_next, 0, delta_end)
+
+                    self.refer_last = interp_delta(delta_source, delta_index_last, cp_dist_last)
+                    self.refer_curr = (track_length, delta_source[-1][1])  # override reference final node distance
+                    self.refer_next = interp_delta(delta_source, delta_index_next, cp_dist_next)
+
+                # First checkpoint
+                elif curr_index == 0:
+                    self.live_last = DATA.DELTA_ZERO
+                    self.live_curr = (lap_distance, current_laptime)
+
+                    cp_dist_curr = cp_distances[0]
+                    cp_dist_next = cp_distances[next_index]
+                    delta_index_curr = calc.binary_search_higher_column(delta_source, cp_dist_curr, 0, delta_end)
+                    delta_index_next = calc.binary_search_higher_column(delta_source, cp_dist_next, 0, delta_end)
+
+                    self.refer_last = DATA.DELTA_ZERO  # delta_source[0] override first node
+                    self.refer_curr = interp_delta(delta_source, delta_index_curr, cp_dist_curr)
+                    self.refer_next = interp_delta(delta_source, delta_index_next, cp_dist_next)
+
+                # Last checkpoint before finish line
+                elif curr_index == end_index:
+                    self.live_last = self.live_curr
+                    self.live_curr = (lap_distance, current_laptime)
+
+                    cp_dist_last = cp_distances[curr_index - 1]
+                    cp_dist_curr = cp_distances[curr_index]
+                    delta_index_last = calc.binary_search_higher_column(delta_source, cp_dist_last, 0, delta_end)
+                    delta_index_curr = calc.binary_search_higher_column(delta_source, cp_dist_curr, 0, delta_end)
+
+                    self.refer_last = interp_delta(delta_source, delta_index_last, cp_dist_last)
+                    self.refer_curr = interp_delta(delta_source, delta_index_curr, cp_dist_curr)
+                    self.refer_next = (track_length, delta_source[-1][1])
+
+                # Checkpoint in between
                 else:
-                    # Lap time at checkpoint, interpolated by elapsed time between samples
-                    last_pos, last_elapsed, last_laptime = self.samples[-2]
-                    laptime = last_laptime + calc.linear_interp(
-                        pos_checkpoint, last_pos, 0.0, sample[0], sample[1] - last_elapsed)
-                self.pending = self.next_index, laptime, self.samples[0], self.lap_valid
-                self.next_index += 1
-                # Reference lap has no sample after finish line, use samples before line
-                if is_finish:
-                    self.update_crossing(self.samples[-2])
+                    self.live_last = self.live_curr
+                    self.live_curr = (lap_distance, current_laptime)
 
-        # New lap started from start line
-        if is_new_lap:
-            self.lap_offset += track_length
-            self.lap_valid = True
-            self.lap_start = sample[1] - sample[2]
-            self.next_index = 0
+                    cp_dist_last = cp_distances[curr_index - 1]
+                    cp_dist_curr = cp_distances[curr_index]
+                    cp_dist_next = cp_distances[next_index]
+                    delta_index_last = calc.binary_search_higher_column(delta_source, cp_dist_last, 0, delta_end)
+                    delta_index_curr = calc.binary_search_higher_column(delta_source, cp_dist_curr, 0, delta_end)
+                    delta_index_next = calc.binary_search_higher_column(delta_source, cp_dist_next, 0, delta_end)
 
-    def update_crossing(self, sample: tuple[float, float, float]):
-        """Compare crossed checkpoint against reference lap
+                    self.refer_last = interp_delta(delta_source, delta_index_last, cp_dist_last)
+                    self.refer_curr = interp_delta(delta_source, delta_index_curr, cp_dist_curr)
+                    self.refer_next = interp_delta(delta_source, delta_index_next, cp_dist_next)
 
-        Speed is average speed (distance / time) over samples around checkpoint,
-        same as reference lap speed, to reduce fluctuation from telemetry update timing.
-        """
-        index, laptime, first_sample, is_valid = self.pending
-        self.pending = None
-        time_diff = sample[1] - first_sample[1]
-        speed = (sample[0] - first_sample[0]) / time_diff if time_diff > 0 else 0.0
-        ref_time, ref_speed = reference_lookup(
-            getattr(minfo.delta, self.reference_source), self.positions[index])
-        has_reference = is_valid and ref_time > 0
+        # Current sector, update continuously
+        if self.wcfg["show_current_sector"]:
+            delta_index_curr = calc.binary_search_higher_column(delta_source, lap_distance, 0, delta_end)
+            refer_live = interp_delta(delta_source, delta_index_curr, lap_distance)
+            curr_live = (lap_distance, current_laptime)
+            curr_sector_time = curr_live[1] - self.live_curr[1]
+            refer_sector_time = refer_live[1] - self.refer_curr[1]
 
-        if self.wcfg["show_checkpoint_index"]:
-            self.update_index(self.bar_index, index + 1, len(self.positions))
-        if self.wcfg["show_checkpoint_name"]:
-            names = minfo.checkpoint.names
-            self.update_name(self.bar_name, names[index] if index < len(names) else "")
-        if self.wcfg["show_time_delta"]:
-            self.update_time(self.bar_time, laptime - ref_time, has_reference)
-        if self.wcfg["show_speed_delta"]:
-            self.update_speed(self.bar_speed, speed - ref_speed, has_reference and ref_speed > 0)
+            self.update_live_delta(self.bar_live_delta, curr_sector_time - refer_sector_time)
+
+            if self.wcfg["show_sector_time"]:
+                if curr_sector_time <= 0:  # new lap check
+                    curr_sector_time = current_laptime
+                self.update_sector_time(self.bar_current_time, curr_sector_time)
+
+        # Update once per checkpoint
+        if is_check_point:
+            # Current sector
+            if self.wcfg["show_current_sector"]:
+                if self.wcfg["show_sector_index"]:
+                    self.update_index(self.bar_live_index, curr_index + is_new_lap, total_index)
+
+                if self.wcfg["show_target_time"]:
+                    target_time = self.refer_next[1] - self.refer_curr[1]
+                    if target_time <= 0:  # new lap check
+                        target_time = self.refer_next[1]
+                    self.update_sector_time(self.bar_target_live, target_time)
+
+            # Last sector
+            if self.wcfg["show_last_sector"]:
+                last_sector_time = self.live_curr[1] - self.live_last[1]
+                refer_sector_time = self.refer_curr[1] - self.refer_last[1]
+
+                self.update_last_delta(self.bar_last_delta, last_sector_time - refer_sector_time)
+
+                if self.wcfg["show_sector_index"]:
+                    self.update_index(self.bar_last_index, curr_index - 1 + is_new_lap, total_index)
+
+                if self.wcfg["show_target_time"]:
+                    self.update_sector_time(self.bar_target_last, refer_sector_time)
+
+                if self.wcfg["show_sector_time"]:
+                    self.update_sector_time(self.bar_last_time, last_sector_time)
 
     # GUI update methods
-    def update_index(self, target, index, total):
-        """Checkpoint index"""
-        data = index, total
+    def update_index(self, target, data, total):
+        """Sector index"""
         if target.last != data:
             target.last = data
-            target.text = f"{self.index_prefix}{index}/{total}"
+            data += 2
+            total += 1
+            if data > total:
+                data = 1
+            target.text = f"{self.index_prefix}{data:02d}"
             target.update()
 
-    def update_name(self, target, data):
-        """Checkpoint name"""
+    def update_sector_time(self, target, data):
+        """Update sector time"""
         if target.last != data:
             target.last = data
-            target.text = data[:self.name_width]
+            if 0 < data < DATA.MAX_SECONDS:
+                text = f"{calc.sec2laptime_full(data):.8}"
+            else:
+                text = DATA.TEXT_NOLAPTIME
+            target.text = text
             target.update()
 
-    def update_time(self, target, data, has_reference):
-        """Time delta"""
-        target.text = self.format_time(data, has_reference)
-        target.fg, target.bg = self.time_color[self.color_index(data > 0, has_reference)]
-        target.update()
+    def update_live_delta(self, target, data):
+        """Live sector delta time"""
+        if target.last != data:
+            target.last = data
+            if data == 0:
+                color_index = 2
+            elif round(data, 1) > 0:  # reduce fluctuation
+                color_index = 1
+            else:
+                color_index = 0
+            target.text = self.format_time_delta(data)[:self.delta_width]
+            target.fg, target.bg = self.live_delta_color[color_index]
+            target.update()
 
-    def update_speed(self, target, data, has_reference):
-        """Speed delta"""
-        target.text = self.format_speed(data, has_reference)
-        target.fg, target.bg = self.speed_color[self.color_index(data < 0, has_reference)]
-        target.update()
+    def update_last_delta(self, target, data):
+        """Last sector delta time"""
+        if target.last != data:
+            target.last = data
+            if data == 0:
+                color_index = 2
+            elif data > 0:
+                color_index = 1
+            else:
+                color_index = 0
+            target.text = self.format_time_delta(data)[:self.delta_width]
+            target.fg, target.bg = self.last_delta_color[color_index]
+            target.update()
 
     # Additional methods
+    def format_time_delta(self, data: float) -> str:
+        """Format time delta"""
+        if data:
+            return f"{calc.sym_max(data, 99.999):+.{self.delta_decimals}f}"
+        return f"-.-{DATA.TEXT_PLACEHOLDER * (self.delta_decimals)}"
+
     def set_delta_color(self, name: str) -> tuple[tuple[str, str], ...]:
         """Set delta color style (fg, bg) for gain, loss, no reference
 
@@ -281,44 +382,13 @@ class Realtime(Overlay):
             self.wcfg[f"background_color_{name}_no_reference"],
         )
         if self.wcfg[f"{name}_delta_swap_style"]:
-            return tuple((color, bg_color) for color in highlights)
-        return tuple((font_color, color) for color in highlights)
-
-    @staticmethod
-    def color_index(is_loss: bool, has_reference: bool) -> int:
-        """Delta color index"""
-        if not has_reference:
-            return 2
-        return int(is_loss)
-
-    def format_time(self, data: float, has_reference: bool) -> str:
-        """Format time delta"""
-        if not has_reference:
-            return f"{self.time_prefix}-{'-' * (self.time_decimals + 2)}"
-        return f"{self.time_prefix}{max(min(data, 99.999), -99.999):+.{self.time_decimals}f}"
-
-    def format_speed(self, data: float, has_reference: bool) -> str:
-        """Format speed delta"""
-        if not has_reference:
-            return f"{self.speed_prefix}-{'-' * (self.speed_decimals + 3)}"
-        return f"{self.speed_prefix}{max(min(self.unit_speed(data), 999), -999):+.{self.speed_decimals}f}"
+            return tuple((font_color, color) for color in highlights)
+        return tuple((color, bg_color) for color in highlights)
 
 
-def reference_lookup(reference: tuple, position: float) -> tuple[float, float]:
-    """Reference lap time & average speed at position, zero if not available
-
-    Args:
-        reference: reference lap (distance, lap time) data from Delta module.
-            Last row is finish line end value, which is excluded from speed.
-    """
-    last_index = len(reference) - 1
-    if last_index < 2:
-        return 0.0, 0.0
-    index = calc.binary_search_higher_column(reference, position, 1, last_index)
-    lower, higher = reference[index - 1], reference[index]
-    ref_time = calc.linear_interp(position, lower[0], lower[1], higher[0], higher[1])
-    lower = reference[max(index - SPEED_SAMPLES, 0)]
-    higher = reference[min(index + SPEED_SAMPLES - 1, last_index - 1)]
-    time_diff = higher[1] - lower[1]
-    ref_speed = (higher[0] - lower[0]) / time_diff if time_diff > 0 else 0.0
-    return ref_time, ref_speed
+def interp_delta(reference: tuple, index: int, cp_distance: float) -> tuple[float, float]:
+    """Interpolate lap time from reference delta dataset & checkpoint distance"""
+    higher = reference[index]
+    lower = reference[index - 1]
+    ref_time = calc.linear_interp(cp_distance, lower[0], lower[1], higher[0], higher[1])
+    return cp_distance, ref_time

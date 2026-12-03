@@ -30,6 +30,7 @@ WIP
 
 * Track map Widget
   - Added "show_corner_number" and related options (frequently requested by community), which shows track corner number. Corner number can be edited via the new "Track Corner Editor".
+  - Added "show_checkpoint_line" option (by @Bykow), which shows checkpoint line mark at each checkpoint position of current track. This option is disabled by default.
 
 * Vehicles Module
   - Optimized vehicles data processing methods and efficiency.
