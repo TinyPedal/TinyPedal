@@ -3,16 +3,31 @@ WIP
 * Preset management
   - Now automatically creates backup file when loading a preset that used by previous TinyPedal version. Backup preset can be restored via "Restore" button under "Preset" Tab.
 
+* Global Hotkey
+  - Added "cycle_checkpoint_reference_lap" keybinding, which cycles checkpoint reference lap source for used in "Checkpoint Widget".
+
+* [New]Checkpoints (user data)
+  - Add new Checkpoints file (.tpcp extension) that saves in "checkpoints" folder (default). Checkpoints can be created or edited with "Checkpoint Editor" from "Tools" menu in main window.
+
 * Track Map Viewer
   - Now supports click and drag for moving map view.
   - Added "Reset Map View" and "Reset Map Zoom" options to right-click context menu.
-  - Added "show_corner_number" option, which shows corner number if available. Corner number can be edited via the new "Track Corner Editor".
+  - Added "show_corner_number" option, which shows corner number if available. Corner number can be edited via the "Track Corner Editor".
   - Added "From Session" and "From File" option to "Load Map" button. "From Session" allows to quickly load map file from current session.
 
+* [New]Checkpoint Editor
+  - Added "Checkpoint Editor" to "Tools" menu in main window (by @Bykow), which allows editing checkpoints for used in custom sector timing and displaying in "Checkpoint Widget".
+    Note, if a track has no checkpoints file, "default_checkpoint_splits" option from "Sectors Module" will be used instead.
+
 * [New]Track Corner Editor
-  - Add "Track Corner Editor" to "Tools" menu in main window for editing track corner number.
+  - Added "Track Corner Editor" to "Tools" menu in main window for editing track corner number.
     Note, corner number can only be modified and saved to existing track map file.
   - See "Track Corner Editor" section in User Guide for details.
+
+* [New]Checkpoint Widget
+  - Show custom sector timing against reference laps when passing each checkpoint (by @Bykow & @s-victor). Checkpoints can be customized in "Checkpoint Editor".
+  - Show sector index, sector target time, sector time, and delta time readings that calculated from reference lap.
+  - Available reference lap sources: "Best" = all time best lap, "Session" = session best lap, "Stint" = stint best lap, "Last" = last valid lap.
 
 * Lap time history Widget
   - Added "show_stint_average" option (requested by user "owral1"), which show average lap data from current stint. Note, first lap of the stint is always excluded from average calculation. All average readings reset after a new stint started. Lap time delta column shows average delta lap time against recent best lap time from current stint.
@@ -32,11 +47,14 @@ WIP
   - Added "show_corner_number" and related options (frequently requested by community), which shows track corner number. Corner number can be edited via the new "Track Corner Editor".
   - Added "show_checkpoint_line" option (by @Bykow), which shows checkpoint line mark at each checkpoint position of current track. This option is disabled by default.
 
-* Vehicles Module
-  - Optimized vehicles data processing methods and efficiency.
-
 * [Removed]Relative Module
   - Removed "Relative Module", relative timing calculation is now handled in "Vehicles Module".
+
+* Sectors Module
+  - Added "default_checkpoint_splits" option, which sets number of evenly split default checkpoints for tracks without Checkpoints file. Default is "9" splits, which equals "10" timing sectors (counting finish line).
+
+* Vehicles Module
+  - Optimized vehicles data processing methods and efficiency.
 
 * Wheels Module
   - Disabled brake failure detection while spectating to avoid incorrect data.

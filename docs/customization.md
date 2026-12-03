@@ -298,11 +298,11 @@ Data recording is handled by [Sectors Module](#sectors-module).
 ## Checkpoints
 `TinyPedal Checkpoints` data is stored as `TPCP` format (.tpcp extension) under `TinyPedal\checkpoints` folder (default). Checkpoints can be created or edited with [Checkpoint Editor](#checkpoint-editor) from `Tools` menu in main window.
 
-Checkpoints data is a `CSV` file (same format as track notes) with `distance` column, which defines track position (in meters) of each checkpoint, and `checkpoint` column, which defines an optional checkpoint name (such as corner or section name) for comment or display in [Checkpoint](#checkpoint) Widget.
+Checkpoints data is a `CSV` file (same format as track notes) with `distance` column, which defines track position (in meters) of each checkpoint, and `checkpoint` column, which defines an optional checkpoint name (such as corner or section name) for comment or display in [Checkpoint Widget](#checkpoint).
 
 To allow `auto checkpoints loading` function to work, checkpoints file name must match same track map file name.
 
-Checkpoint at start line (`0` distance) or beyond track length is set at finish line (track length), as start line is only crossed at end of lap.
+Checkpoints that set at start or finish line will be ignored (`0` distance or maximum track length or beyond). The track's finish line is always used as final checkpoint.
 
 If a track has no checkpoints file, `default_checkpoint_splits` option from [Sectors Module](#sectors-module) will be used instead.
 
@@ -1092,7 +1092,7 @@ Enable or disable pace notes playback.
 Cycle deltabest source for displaying in [Deltabest](#deltabest) Widget.
 
     cycle_checkpoint_reference_lap
-Cycle checkpoint reference lap for displaying in [Checkpoint](#checkpoint) Widget.
+Cycle checkpoint reference lap for displaying in [Checkpoint Widget](#checkpoint).
 
     restart_application
 Restart TinyPedal.
@@ -1625,14 +1625,14 @@ To remove all tags from specific notes, select one or more notes, right-click an
 
 **Important notes:** The editor does not provide `undo` function.
 
-Checkpoint editor is similar to [Track Notes Editor](#track-notes-editor), but only edits [Checkpoints](#checkpoints) files, which is used by [Checkpoint](#checkpoint) Widget.
+Checkpoint editor is similar to [Track Notes Editor](#track-notes-editor), but only edits [Checkpoints](#checkpoints) files, which is used by [Checkpoint Widget](#checkpoint).
 
 The table view consists of multiple columns:
 * `distance` column defines track position (in meters) of a checkpoint.
 
 * `checkpoint` column defines optional checkpoint name, such as corner or section name.
 
-To create or open checkpoints, click `File` and select `New Checkpoints` or `Open Checkpoints`. `New Checkpoints` starts from current checkpoints of current session track if available, such as default split checkpoints. Checkpoints are saved under `checkpoints` user folder (.tpcp extension). If saved file name matches current session track name, checkpoints are applied immediately to [Checkpoint](#checkpoint) Widget.
+To create or open checkpoints, click `File` and select `New Checkpoints` or `Open Checkpoints`. `New Checkpoints` starts from current checkpoints of current session track if available, such as default split checkpoints. Checkpoints are saved under `checkpoints` user folder (.tpcp extension). If saved file name matches current session track name, checkpoints are applied immediately to [Checkpoint Widget](#checkpoint).
 
 Note, start or finish line is always counted as the final checkpoint. Checkpoint that added at start or finish line will be ignored.
 
@@ -2202,7 +2202,7 @@ Note, start or finish line is always counted as the final checkpoint.
 2 layouts are available: `0` = vertical layout, `1` = horizontal layout.
 
     checkpoint_reference_lap
-Set reference lap that checkpoint time & speed are compared against. Available values are: `Best` = all time best lap of current track & vehicle class, `Session` = session best lap, `Stint` = stint best lap (reset when vehicle stopped in pit), `Last` = last valid lap. Default is `Best`. Reference lap can also be cycled with `cycle_checkpoint_reference_lap` [Global Hotkey](#hotkey).
+Set reference lap source for calculating sector time between each checkpoint. Available values are: `Best` = all time best lap of current track & vehicle class, `Session` = session best lap, `Stint` = stint best lap (reset when vehicle stopped in pit), `Last` = last valid lap. Default is `Best`. Reference lap can also be cycled with `cycle_checkpoint_reference_lap` [Global Hotkey](#hotkey).
 
     sector_index_prefix
 Set prefix text for sector index between each checkpoint.
