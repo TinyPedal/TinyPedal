@@ -24,6 +24,7 @@ from ..constant import API
 from ..validator import bytes_decoder
 from . import _restapi, lmu_reader, lmu_restapi, lmu_sharedmemory
 from ._connector import APIDataReader, Connector
+from .lmu_lapstream import RaceLapStream
 
 
 class SimLMU(Connector):
@@ -37,18 +38,22 @@ class SimLMU(Connector):
         # Secondary API
         "_restapi",
         "_restapi_dataset",
+        "_lapstream",
     )
 
     def __init__(self):
         self._shmmapi = lmu_sharedmemory.LMUInfo()
         self._restapi_dataset = lmu_restapi.RestAPIData()
         self._restapi = _restapi.RestAPIConnector(lmu_restapi.lmu_restapi_tasks(), self._restapi_dataset)
+        self._lapstream = RaceLapStream(self._restapi_dataset)
 
     def start(self):
         self._shmmapi.start()  # 1 load first
         self._restapi.start()  # 2
+        self._lapstream.start()
 
     def stop(self):
+        self._lapstream.stop()
         self._restapi.stop()  # 1 unload first
         self._shmmapi.stop()  # 2
 
@@ -77,4 +82,5 @@ class SimLMU(Connector):
         self._shmmapi.setPlayerOverride(config["enable_player_index_override"])
         self._shmmapi.setPlayerIndex(config["player_index"])
         self._restapi.setConnection(config.copy())
+        self._lapstream.config = config.copy()
         lmu_reader.tostr = bytes_decoder(config["character_encoding"])

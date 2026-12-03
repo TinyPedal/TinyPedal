@@ -58,6 +58,7 @@ class RestAPIData:
     pitStopTime: float = 0.0
     absoluteRefill: float = 0.0
     maxVirtualEnergy: float = 0.0
+    nativeRaceLaps: tuple = ()
     brakeWear: tuple[float, ...] = DATA.WHEELS_NA
     suspensionDamage: tuple[float, ...] = DATA.WHEELS_NA
 

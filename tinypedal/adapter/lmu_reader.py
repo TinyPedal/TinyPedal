@@ -25,6 +25,8 @@ Notes:
 
 from __future__ import annotations
 
+from math import isfinite
+
 from ..calculation import (
     atan2,
     fmean,
@@ -40,6 +42,7 @@ from ..validator import infnan_to_zero as rmnan
 from . import _reader
 from .lmu_restapi import RestAPIData
 from .lmu_sharedmemory import LMU_COMPOUND_TYPE, LMUInfo
+from .lmu_lapstream import native_laps
 
 tostr = bytes_decoder()
 
@@ -386,6 +389,11 @@ class Session(_reader.Session, DataAdapter):
     def remaining(self) -> float:
         """Session time remaining (seconds), minimum limit to 0"""
         scor = self.shmm.lmuScorInfo
+        # LMU reports an unset mEndET (-2147483648) during formation.
+        # Its dedicated countdown is already populated before the green flag.
+        seconds = scor.mSessionTimeRemaining
+        if isfinite(seconds) and seconds >= 0:
+            return seconds
         seconds = rmnan(scor.mEndET - scor.mCurrentET)
         if seconds < 0:
             seconds = 0.0
@@ -743,6 +751,11 @@ class Timing(_reader.Timing, DataAdapter):
     def estimated_laptime(self, index: int | None = None) -> float:
         """Estimated lap time (seconds)"""
         return rmnan(self.shmm.lmuScorVeh(index).mEstimatedLapTime)
+
+    def native_race_laps(self) -> float | None:
+        """LMU's fractional HUD estimate for the selected player's vehicle slot."""
+        vehicle = self.shmm.lmuScorVeh()
+        return native_laps(self.rest.nativeRaceLaps, vehicle.mID, vehicle.mTotalLaps)
 
     def estimated_time_into(self, index: int | None = None) -> float:
         """Estimated time into lap (seconds)"""

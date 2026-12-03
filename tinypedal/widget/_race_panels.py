@@ -10,6 +10,7 @@ from PySide2.QtGui import QColor, QFont, QLinearGradient, QPainter, QPainterPath
 from .. import api, minfo, units
 from .. import calculation as calc
 from ..constant import DATA, HEATMAP
+from ..process.race_laps import race_lap_total, recent_pace
 from ..userfile.heatmap import load_heatmap_color
 from ._base import Overlay
 from .weather_forecast import create_weather_icon_set
@@ -116,7 +117,7 @@ class Panel(Overlay):
 
 
 class Timing(Panel):
-    W,H = 266,192
+    W,H = 266,220
     title_text = "LAP TIMING"
 
     def read_frame(self):
@@ -124,9 +125,62 @@ class Timing(Panel):
         splits = tuple(minfo.sectors.allTimeBest.sectorPrev)
         current = api.read.timing.current_laptime()
         live = d.deltaBest if valid_time(current) and valid_time(d.lapTimeBest) and isfinite(d.deltaBest) else None
-        return d.lapTimeLast, d.lapTimeBest, current, splits, live
+        return d.lapTimeLast, d.lapTimeBest, current, splits, live, self.lap_count()
 
-    def draw(self,p,last,best,current,splits,live):
+    def lap_count(self):
+        completed = max(0, api.read.lap.completed())
+        finished = api.read.vehicle.finish_state() == 1
+        current_lap = completed if finished else completed + 1
+        if not api.read.session.in_race():
+            return f"LAP {current_lap}"
+        finish_type = api.read.session.finish_type()
+        limit = api.read.lap.maximum()
+        valid_limit = 0 < limit <= 999999
+        if finish_type == 1 and valid_limit:
+            return f"LAP {current_lap} / {limit}"
+        native_reader = getattr(api.read.timing, "native_race_laps", None)
+        native_total = native_reader() if native_reader is not None else None
+        if not finished and native_total is not None:
+            return f"LAP {current_lap} / ~{native_total:.1f}"
+        vehicles = minfo.vehicles
+        leader_index = vehicles.leaderIndex
+        total = None
+        if 0 <= leader_index < api.read.vehicle.total_vehicles():
+            leader = vehicles.leaderData
+            history = leader.lapTimeHistory
+            leader_pace = recent_pace(history.data, leader.bestLapTime,
+                                      history.average, DATA.MAX_SECONDS)
+            # Race histories start empty. LMU can already provide a reference
+            # (best/last lap, then its estimated lap time) before lap one ends.
+            if leader_pace is None:
+                reference = api.read.timing.reference_laptime(leader_index)
+                if isfinite(reference) and valid_time(reference):
+                    leader_pace = reference
+            player = vehicles.playerData
+            player_pace = recent_pace(player.lapTimeHistory.data, player.bestLapTime,
+                                      minfo.delta.lapTimePace, DATA.MAX_SECONDS)
+            if player_pace is None:
+                reference = api.read.timing.reference_laptime()
+                if isfinite(reference) and valid_time(reference):
+                    player_pace = reference
+            is_leader = leader_index == vehicles.playerIndex
+            if is_leader:
+                player_pace = leader_pace
+            laps_to_limit = None
+            if finish_type == 2 and valid_limit:
+                laps_to_limit = limit - api.read.lap.completed(leader_index)
+            total = race_lap_total(
+                completed, api.read.lap.progress(), api.read.session.remaining(),
+                player_pace, api.read.lap.progress(leader_index), leader_pace,
+                is_leader=is_leader, leader_finished=leader.isFinished,
+                player_finished=finished, leader_laps_to_limit=laps_to_limit)
+        if total is not None:
+            marker = "" if finished else "~"
+            return f"LAP {current_lap} / {marker}{total}"
+        remaining = max(0, api.read.session.remaining())
+        return f"LAP {current_lap}   {calc.sec2sessiontime(remaining)} LEFT"
+
+    def draw(self,p,last,best,current,splits,live,lap_count):
         self.plate(p,0,0,self.W,self.H)
         for i,(label,value) in enumerate((("Last",last),("Best",best),("Current",current))):
             y = i*35
@@ -156,6 +210,7 @@ class Timing(Panel):
         self.text(p,12,148,67,43,"vs BEST",12,WHITE)
         self.text(p,65,148,self.W-130,43,delta(live),27,WHITE,Qt.AlignCenter)
         p.restore()
+        self.text(p,11,193,self.W-22,25,lap_count,13,MUTED,Qt.AlignRight)
 
 
 class Inputs(Panel):
