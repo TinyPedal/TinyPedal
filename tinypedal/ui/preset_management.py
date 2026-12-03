@@ -276,7 +276,7 @@ class RestoreBackup(BaseEditor):
                 full_path = f"{filepath}{filename}"
                 if os.path.exists(full_path):
                     os.remove(full_path)
-                    self.refresh()
+            self.refresh()
 
     def restore(self):
         """Restore backup file"""

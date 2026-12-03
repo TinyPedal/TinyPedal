@@ -656,7 +656,8 @@ def skip_map_nodes(total: int, limit: int, detail_level: int) -> int:
 
 
 def line_intersect_coords(
-    coord_a: tuple[float, float], coord_b: tuple[float, float], rad: float, length: float):
+    coord_a: tuple[float, float], coord_b: tuple[float, float], rad: float, length: float
+) -> tuple[float, float, float, float]:
     """Create intersect line coordinates from 2 coordinates
 
     coord_a: coordinate A

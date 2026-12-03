@@ -18,6 +18,7 @@ WIP
 * [New]Checkpoint Editor
   - Added "Checkpoint Editor" to "Tools" menu in main window (by @Bykow), which allows editing checkpoints for used in custom sector timing and displaying in "Checkpoint Widget".
     Note, if a track has no checkpoints file, "default_checkpoint_splits" option from "Sectors Module" will be used instead.
+  - See "Checkpoint Editor" section in User Guide for details.
 
 * [New]Track Corner Editor
   - Added "Track Corner Editor" to "Tools" menu in main window for editing track corner number.

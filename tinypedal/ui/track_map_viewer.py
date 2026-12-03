@@ -520,14 +520,14 @@ class MapView(QWidget):
             main_path.closeSubpath()
         # Create start/finish path
         sfinish_path = self.create_sector_path(
-            raw_coords, sfinish_path, self.ecfg["start_line_length"], 0, 1)
+            raw_coords, sfinish_path, self.ecfg["start_line_length"], 0)
         # Create sectors paths
         sector1_path = self.create_sector_path(
             raw_coords, sector1_path, self.ecfg["sector_line_length"],
-            sectors_index[0], sectors_index[0] + 1)
+            sectors_index[0])
         sector1_path = self.create_sector_path(
             raw_coords, sector1_path, self.ecfg["sector_line_length"],
-            sectors_index[1], sectors_index[1] + 1)
+            sectors_index[1])
 
         self.map_path.main = main_path
         self.map_path.sfinish = sfinish_path
@@ -535,12 +535,11 @@ class MapView(QWidget):
         self.map_path.sector2 = sector1_path
 
     def create_sector_path(
-        self, raw_coords: tuple, sector_path: QPainterPath,
-        length: float, node_a: int, node_b: int):
+        self, raw_coords: tuple, sector_path: QPainterPath, length: float, node_index: int):
         """Create sector line"""
         pos_x1, pos_y1, pos_x2, pos_y2 = calc.line_intersect_coords(
-            raw_coords[node_a],  # point a
-            raw_coords[node_b],  # point b
+            raw_coords[node_index],  # point a
+            raw_coords[node_index + 1],  # point b
             1.57079633,  # 90 degree rotation
             length,
         )

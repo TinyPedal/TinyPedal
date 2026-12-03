@@ -89,7 +89,7 @@ class MapCoords:
         return (
             len(self.coords) == len(self.dists) >= 10
             and len(self.sectors) == 2
-            and self.sectors[0] < self.sectors[1]
+            and 0 < self.sectors[0] < self.sectors[1] < len(self.coords) - 2
         )
 
     def clear(self):
