@@ -26,6 +26,7 @@ from .. import api, minfo
 from .. import calculation as calc
 from ..constant import DATA
 from ._base import Overlay
+from ._painter import ProgressBar
 
 
 class Realtime(Overlay):
@@ -164,12 +165,28 @@ class Realtime(Overlay):
                 column=self.wcfg["display_order_last_sector"],
             )
 
+        # Sector progress bar
+        if self.wcfg["show_sector_progress_bar"]:
+            self.bar_progress = ProgressBar(
+                self,
+                width=max(self.wcfg["sector_progress_bar_width"], 1),
+                height=max(self.wcfg["sector_progress_bar_height"], 1),
+                input_color=self.wcfg["sector_progress_bar_color"],
+                bg_color=self.wcfg["background_color_sector_progress_bar"],
+                right_side=self.wcfg["show_inverted_progress"],
+            )
+            self.set_primary_orient(
+                target=self.bar_progress,
+                column=self.wcfg["display_order_sector_progress_bar"],
+            )
+
         # Last data
         self.last_index = -1
-        self.last_dist = 0.0
+        self.last_laptime = 0.0
 
         self.refer_last = DATA.DELTA_ZERO
         self.refer_curr = DATA.DELTA_ZERO
+        self.refer_next = DATA.DELTA_ZERO
         self.live_last = DATA.DELTA_ZERO
         self.live_curr = DATA.DELTA_ZERO
 
@@ -198,9 +215,9 @@ class Realtime(Overlay):
                 next_index = 0
 
             # Check new lap
-            if lap_distance > 20:
-                is_new_lap = self.last_dist > lap_distance
-                self.last_dist = lap_distance
+            if current_laptime > 0.3:
+                is_new_lap = self.last_laptime > current_laptime
+                self.last_laptime = current_laptime
 
             if self.last_index != curr_index or is_new_lap:
                 self.last_index = curr_index
@@ -266,12 +283,16 @@ class Realtime(Overlay):
                     self.refer_curr = interp_delta(delta_source, delta_index_curr, cp_dist_curr)
                     self.refer_next = interp_delta(delta_source, delta_index_next, cp_dist_next)
 
-        # Current sector, update continuously
-        if self.wcfg["show_current_sector"]:
-            delta_index_curr = calc.binary_search_higher_column(delta_source, lap_distance, 0, delta_end)
-            refer_live = interp_delta(delta_source, delta_index_curr, lap_distance)
+            # Update continuously
+            delta_index_live = calc.binary_search_higher_column(delta_source, lap_distance, 0, delta_end)
+            refer_live = interp_delta(delta_source, delta_index_live, lap_distance)
             curr_live = (lap_distance, current_laptime)
+        else:
+            refer_live = DATA.DELTA_ZERO
+            curr_live = DATA.DELTA_ZERO
 
+        # Current sector
+        if self.wcfg["show_current_sector"]:
             curr_sector_time = curr_live[1] - self.live_curr[1]
             if curr_sector_time <= 0:  # new lap check
                 curr_sector_time = current_laptime
@@ -284,6 +305,21 @@ class Realtime(Overlay):
 
             if self.wcfg["show_sector_time"]:
                 self.update_sector_time(self.bar_current_time, curr_sector_time)
+
+        # Sector progress bar
+        if self.wcfg["show_sector_progress_bar"]:
+            curr_sector_length = self.refer_next[0] - self.refer_curr[0]
+            if curr_sector_length <= 0:  # new lap check
+                curr_sector_length = self.refer_next[0]
+
+            if curr_sector_length > 0:
+                curr_sector_dist = curr_live[0] - self.live_curr[0]
+                if curr_sector_dist <= 0:  # new lap check
+                    curr_sector_dist = curr_live[0]
+                progress = curr_sector_dist / curr_sector_length
+            else:
+                progress = 0.0
+            self.update_progress(self.bar_progress, progress)
 
         # Update once per checkpoint
         if is_check_point:
@@ -364,6 +400,12 @@ class Realtime(Overlay):
             target.text = self.format_time_delta(data)[:self.delta_width]
             target.fg, target.bg = self.last_delta_color[color_index]
             target.update()
+
+    def update_progress(self, target, data):
+        """Sector progress bar"""
+        if target.last != data:
+            target.last = data
+            target.update_input(data)
 
     # Additional methods
     def format_time_delta(self, data: float) -> str:

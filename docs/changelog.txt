@@ -27,8 +27,8 @@ WIP
 
 * [New]Checkpoint Widget
   - Show custom sector timing against reference laps when passing each checkpoint (by @Bykow & @s-victor). Checkpoints can be customized in "Checkpoint Editor".
-  - Show sector index, sector target time, sector time, and delta time readings that calculated from reference lap.
-  - Available reference lap sources: "Best" = all time best lap, "Session" = session best lap, "Stint" = stint best lap, "Last" = last valid lap.
+  - Show sector index, sector target time, sector time, and delta time readings that calculated from reference lap. Available reference lap sources: "Best" = all time best lap, "Session" = session best lap, "Stint" = stint best lap, "Last" = last lap.
+  - Show visualized distance progress into current sector.
 
 * Lap time history Widget
   - Added "show_stint_average" option (requested by user "owral1"), which show average lap data from current stint. Note, first lap of the stint is always excluded from average calculation. All average readings reset after a new stint started. Lap time delta column shows average delta lap time against recent best lap time from current stint.

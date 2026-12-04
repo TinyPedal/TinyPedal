@@ -2202,10 +2202,13 @@ Note, start or finish line is always counted as the final checkpoint.
 2 layouts are available: `0` = vertical layout, `1` = horizontal layout.
 
     checkpoint_reference_lap
-Set reference lap source for calculating sector time between each checkpoint. Available values are: `Best` = all time best lap of current track & vehicle class, `Session` = session best lap, `Stint` = stint best lap (reset when vehicle stopped in pit), `Last` = last valid lap. Default is `Best`. Reference lap can also be cycled with `cycle_checkpoint_reference_lap` [Global Hotkey](#hotkey).
+Set reference lap source for calculating sector time between each checkpoint. Available values are: `Best` = all time best lap, `Session` = session best lap, `Stint` = stint best lap, `Last` = last lap. Default is `Best`. Reference lap can also be cycled with `cycle_checkpoint_reference_lap` [Global Hotkey](#hotkey).
 
     sector_index_prefix
 Set prefix text for sector index between each checkpoint.
+
+    show_sector_progress_bar
+Show visualized distance progress into current sector.
 
     show_current_sector
 Show current sector delta and timing readings.
