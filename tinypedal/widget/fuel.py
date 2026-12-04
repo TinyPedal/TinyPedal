@@ -50,7 +50,6 @@ class Realtime(Overlay):
         bar_padx = self.set_padding(self.wcfg["font_size"], self.wcfg["bar_padding"])
         self.bar_width = max(self.wcfg["bar_width"], 3)
         style_width = font_m.width * self.bar_width
-        column_count = 0
 
         # Config units
         self.unit_fuel = units.set_unit_fuel(self.cfg.units["fuel_unit"])
@@ -89,7 +88,6 @@ class Realtime(Overlay):
         )
         self.bar_curr.decimals = max(self.wcfg["decimal_places_remaining"], 0)
         layout_upper.addWidget(self.bar_curr, 1, 1)
-        column_count += 1
 
         if self.wcfg["show_caption"]:
             cap_temp = self.set_rawtext(
@@ -118,7 +116,6 @@ class Realtime(Overlay):
         )
         self.bar_need.decimals = max(self.wcfg["decimal_places_refueling"], 0)
         layout_upper.addWidget(self.bar_need, 1, 2)
-        column_count += 1
 
         if self.wcfg["show_caption"]:
             cap_temp = self.set_rawtext(
@@ -195,7 +192,6 @@ class Realtime(Overlay):
         )
         self.bar_used.decimals = max(self.wcfg["decimal_places_estimated_consumption"], 0)
         layout_upper.addWidget(self.bar_used, 1, 3)
-        column_count += 1
 
         if self.wcfg["show_caption"]:
             cap_temp = self.set_rawtext(
@@ -245,7 +241,6 @@ class Realtime(Overlay):
             )
             self.bar_pits.decimals = max(self.wcfg["decimal_places_pitstop_count"], 0)
             layout_upper.addWidget(self.bar_pits, 1, 0)
-            column_count += 1
 
             if self.wcfg["show_caption"]:
                 cap_temp = self.set_rawtext(
@@ -295,7 +290,6 @@ class Realtime(Overlay):
             )
             self.bar_delta.decimals = max(self.wcfg["decimal_places_delta_consumption"], 0)
             layout_upper.addWidget(self.bar_delta, 1, 4)
-            column_count += 1
 
             if self.wcfg["show_caption"]:
                 cap_temp = self.set_rawtext(
@@ -336,7 +330,6 @@ class Realtime(Overlay):
         if self.wcfg["show_fuel_level_bar"]:
             self.bar_level = FuelLevelBar(
                 self,
-                width=(font_m.width * self.bar_width + bar_padx * 2) * column_count,
                 height=max(self.wcfg["fuel_level_bar_height"], 1),
                 start_mark_width=max(self.wcfg["starting_fuel_level_mark_width"], 1),
                 refill_mark_width=max(self.wcfg["refueling_level_mark_width"], 1),

@@ -265,24 +265,41 @@ class ProgressBar(QWidget):
         self.input_color = input_color
         self.bg_color = bg_color
         self.show_reading = show_reading
-        self._bar_width = width
+        self._width = width
+        self._height = height
         self._rect_bar = QRectF(0, 0, width, height)
         self._rect_input = QRectF(0, 0, width, height)
-        self._rect_text = QRectF(width * (offset_x - 0.5), offset_y, width, height)
+        self._text_offset_x = offset_x - 0.5
+        self._text_offset_y = offset_y
+        self._rect_text = QRectF(width * self._text_offset_x, self._text_offset_y, width, height)
         self._alignment = align
         self._right_side = right_side
         self._pen = QPen()
         self._pen.setColor(fg_color)
 
-        self.setFixedSize(width, height)
+        self.setMinimumSize(width, height)
 
     def update_input(self, input_value: float):
         """Update input"""
         if self._right_side:
-            self._rect_input.setLeft((1 - input_value) * self._bar_width)
+            self._rect_input.setLeft((1 - input_value) * self._width)
         else:
-            self._rect_input.setRight(input_value * self._bar_width)
+            self._rect_input.setRight(input_value * self._width)
         self.update()
+
+    def resizeEvent(self, event):
+        """Update size info"""
+        self._width = self.width()
+        self._height = self.height()
+        # Resize rect
+        self._rect_bar.setWidth(self._width)
+        self._rect_bar.setHeight(self._height)
+        self._rect_input.setWidth(self._width)
+        self._rect_input.setHeight(self._height)
+        self._rect_text.setX(self._width * self._text_offset_x)
+        self._rect_text.setY(self._text_offset_y)
+        self._rect_text.setWidth(self._width)
+        self._rect_text.setHeight(self._height)
 
     def paintEvent(self, event):
         """Draw"""
@@ -300,10 +317,10 @@ class FuelLevelBar(QWidget):
     def __init__(
         self,
         parent,
-        width: int,
-        height: int,
-        start_mark_width: int,
-        refill_mark_width: int,
+        width: int = 0,
+        height: int = 0,
+        start_mark_width: int = 0,
+        refill_mark_width: int = 0,
         input_color: str = "",
         bg_color: str = "",
         start_mark_color: str = "",
@@ -317,7 +334,7 @@ class FuelLevelBar(QWidget):
         self.bg_color = bg_color
         self.start_mark_color = start_mark_color
         self.refill_mark_color = refill_mark_color
-        self._bar_width = width
+        self._width = width
         self._rect_bar = QRectF(0, 0, width, height)
         self._rect_input = QRectF(0, 0, width, height)
         self._rect_start = QRectF(0, 0, start_mark_width, height)
@@ -325,13 +342,20 @@ class FuelLevelBar(QWidget):
         self._show_start_mark = show_start_mark
         self._show_refill_mark = show_refill_mark
 
-        self.setFixedSize(width, height)
+        self.setMinimumSize(width, height)
+
+    def resizeEvent(self, event):
+        """Update size info"""
+        self._width = self.width()
+        # Resize rect
+        self._rect_bar.setWidth(self._width)
+        self._rect_input.setWidth(self._width)
 
     def update_input(self, input_value: float, start_value: float, refill_value: float):
         """Update input"""
-        self._rect_input.setRight(input_value * self._bar_width)
-        self._rect_start.moveLeft(start_value * self._bar_width)
-        self._rect_refuel.moveLeft(refill_value * self._bar_width)
+        self._rect_input.setRight(input_value * self._width)
+        self._rect_start.moveLeft(start_value * self._width)
+        self._rect_refuel.moveLeft(refill_value * self._width)
         self.update()
 
     def paintEvent(self, event):
