@@ -114,6 +114,7 @@ CFG_INTEGER = (
     "^access_mode$|"
     "^display_orientation$|"
     "^drive_wheel_allocation$|"
+    "^default_checkpoint_splits$|"
     "^grid_move_size$|"
     "^lap_time_history_count$|"
     "^leading_zero$|"

@@ -131,6 +131,9 @@ class Realtime(Overlay):
         self.last_elapsed_time = 0
         self.off_brake_timer = 0
 
+    def post_update(self):
+        self.last_in_pits = -1
+
     def timerEvent(self, event):
         """Update when vehicle on track"""
         # Update while in pit (or switched pit state)

@@ -123,6 +123,9 @@ class Realtime(Overlay):
         self.last_in_pits = -1
         self.last_compounds = ("", "", "", "")
 
+    def post_update(self):
+        self.last_in_pits = -1
+
     def timerEvent(self, event):
         """Update when vehicle on track"""
         # Update compound while in pit (or switched pit state)

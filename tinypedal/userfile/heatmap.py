@@ -188,25 +188,3 @@ def load_heatmap_color(
         (float(temp), (heatmap_color, bg_color))
         for temp, heatmap_color in heatmap_dict.items()
     ))
-
-
-#def load_heatmap(heatmap_name: str, default_name: str) -> list[tuple[float, str]]:
-#    """Load heatmap preset (dictionary)
-#
-#    key = temperature string, value = hex color string.
-#    Convert key to float, sort by key.
-#
-#    Args:
-#        heatmap_name: heatmap preset name.
-#        default_name: default preset name.
-#
-#    Returns:
-#        list(tuple(temperature value, hex color string))
-#    """
-#    heatmap_dict = cfg.user.heatmap.get(heatmap_name)
-#    if not verify_heatmap(heatmap_dict):
-#        heatmap_dict = cfg.default.heatmap[default_name]
-#    return sorted(
-#        (float(temp), heatmap_color)
-#        for temp, heatmap_color in heatmap_dict.items()
-#    )
