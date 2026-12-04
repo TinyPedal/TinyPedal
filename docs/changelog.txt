@@ -1,4 +1,4 @@
-WIP
+2.54.0 (2026-12-04)
 -----------------------------
 * Preset management
   - Now automatically creates backup file when loading a preset that used by previous TinyPedal version. Backup preset can be restored via "Restore" button under "Preset" Tab.
@@ -12,7 +12,7 @@ WIP
 * Track Map Viewer
   - Now supports click and drag for moving map view.
   - Added "Reset Map View" and "Reset Map Zoom" options to right-click context menu.
-  - Added "show_corner_number" option, which shows corner number if available. Corner number can be edited via the "Track Corner Editor".
+  - Added "Show Corner Number" option, which shows corner number if available. Corner number can be edited via "Track Corner Editor".
   - Added "From Session" and "From File" option to "Load Map" button. "From Session" allows to quickly load map file from current session.
 
 * [New]Checkpoint Editor
