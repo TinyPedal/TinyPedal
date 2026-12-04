@@ -190,9 +190,10 @@ def update_priority_high(output: VehiclesInfo, elapsed_time: float, track_length
             output.playerIndex = index
             data.elapsedTime = elapsed_time
             data.estimatedTimeIntoLap = plr_time_into
+            data.relativeStraightDistance = 0.0
+            data.relativeOrientationRadians = plr_ori_yaw
             data.worldPositionX = plr_pos_x
             data.worldPositionY = plr_pos_y
-            data.relativeOrientationRadians = plr_ori_yaw
         else:
             # Relative position & orientation
             opt_elapsed_time = api.read.timing.elapsed(index)

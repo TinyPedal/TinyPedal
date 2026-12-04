@@ -22,7 +22,7 @@ Notes module
 
 from __future__ import annotations
 
-from typing import Callable, Mapping
+from typing import Callable
 
 from .. import api, minfo, realtime_state
 from .. import calculation as calc
@@ -157,7 +157,7 @@ def load_pace_notes_file(
 
 
 @generator_init
-def notes_selector(output: NotesData, dataset: tuple[Mapping, ...]):
+def notes_selector(output: NotesData, dataset: tuple[dict, ...]):
     """Notes selector
 
     Args:
@@ -193,21 +193,21 @@ def notes_selector(output: NotesData, dataset: tuple[Mapping, ...]):
         output.nextNote = dataset[next_index]
 
 
-def filter_notes(dataset: list[Mapping]) -> tuple[Mapping, ...]:
+def filter_notes(dataset: list[dict]) -> tuple[dict, ...]:
     """Filter notes without tags"""
     if not dataset:
         return ()
     return tuple(_note for _note in dataset if not _note.get(COLUMN_TAGS))
 
 
-def filter_tags(dataset: list[Mapping], tag_name: str) -> tuple[Mapping, ...]:
+def filter_tags(dataset: list[dict], tag_name: str) -> tuple[dict, ...]:
     """Filter notes with specific tag"""
     if not dataset:
         return ()
     return tuple(_note for _note in dataset if tag_name in _note.get(COLUMN_TAGS, ""))
 
 
-def reference_position(dataset: tuple[Mapping, ...]) -> tuple[float, ...]:
+def reference_position(dataset: tuple[dict, ...]) -> tuple[float, ...]:
     """Reference notes position list"""
     if not dataset:
         return ()

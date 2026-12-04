@@ -29,13 +29,13 @@ from .track_notes import (
     HEADER_CHECKPOINTS,
     NOTESTYPE_CHECKPOINT,
     load_notes_file,
+    parse_csv_notes_only,
 )
 
 
 def load_checkpoints_file(
     filepath: str,
     filename: str,
-    extension: str = FILE.EXT_TPCP,
     track_length: float = 0.0,
     default_splits: int = 0,
 ) -> tuple[tuple[float, ...], tuple[str, ...]]:
@@ -51,25 +51,27 @@ def load_checkpoints_file(
     positions = ()
     names = ()
     notes_parsed = load_notes_file(
-        filepath,
-        filename,
-        HEADER_CHECKPOINTS,
-        extension=extension,
+        filepath=filepath,
+        filename=filename,
+        table_header=HEADER_CHECKPOINTS,
+        parser=parse_csv_notes_only,
+        extension=FILE.EXT_TPCP,
         notes_type=NOTESTYPE_CHECKPOINT,
     )
+    # Verify & sort checkpoints
+    if notes_parsed is not None:
+        checkpoints = sorted(
+            (distance, note.get(COLUMN_CHECKPOINT, ""))
+            for note in notes_parsed
+            if 0 < (distance := note[COLUMN_DISTANCE]) < track_length
+        )
+        if checkpoints:  # check if contains valid data
+            return tuple(zip(*checkpoints))
     # Auto split if not exist
-    if notes_parsed is None:
-        if default_splits < 1:
-            return positions, names
+    if default_splits > 0:
         default_splits += 1
         split_length = track_length / default_splits
         if split_length > 0:
             positions = tuple(split_length * index for index in range(1, default_splits))
-        return positions, names
-    # Sort checkpoints by position, remove duplicates & negative values
-    gen_checkpoints = (
-        (distance, note.get(COLUMN_CHECKPOINT, ""))
-        for note in notes_parsed[0]
-        if 0 < (distance := note[COLUMN_DISTANCE]) < track_length
-    )
-    return tuple(zip(*sorted(gen_checkpoints)))
+            names = ("",) * len(positions)
+    return positions, names
