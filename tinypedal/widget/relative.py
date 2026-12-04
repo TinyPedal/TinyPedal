@@ -778,9 +778,10 @@ class Realtime(Overlay):
 
         veh_total = minfo.vehicles.totalVehicles
         if self.last_veh_total != veh_total:
+            active_dataset = minfo.vehicles.activeDataSet
             self.last_veh_total = veh_total
-            self.dataset_ahead[:] = (v for v in minfo.vehicles.activeDataSet if not v.isPlayer)
-            self.dataset_behind[:] = self.dataset_ahead
+            self.dataset_ahead[:] = active_dataset
+            self.dataset_behind[:] = active_dataset
 
         self.dataset_ahead.sort(key=sort_by_relative_ahead)
         self.dataset_behind.sort(key=sort_by_relative_behind)

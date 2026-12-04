@@ -158,6 +158,7 @@ class Realtime(DataModule):
 
 def update_priority_high(output: VehiclesInfo, elapsed_time: float, track_length: float) -> None:
     """Update vehicle info - high priority data"""
+    max_seconds = DATA.MAX_SECONDS
     nearest_line = DATA.MAX_METERS
     speedtrap_distance = minfo.mapping.speedTrapPosition
 
@@ -188,6 +189,8 @@ def update_priority_high(output: VehiclesInfo, elapsed_time: float, track_length
         if data.isPlayer:
             output.playerData = data  # save player info
             output.playerIndex = index
+            data.relativeGapAhead = -max_seconds
+            data.relativeGapBehind = max_seconds
             data.elapsedTime = elapsed_time
             data.estimatedTimeIntoLap = plr_time_into
             data.relativeStraightDistance = 0.0
@@ -241,8 +244,8 @@ def update_priority_high(output: VehiclesInfo, elapsed_time: float, track_length
                 data.relativeGapAhead = diff_time_ahead
                 data.relativeGapBehind = diff_time_behind
             else:
-                data.relativeGapAhead = -DATA.MAX_SECONDS
-                data.relativeGapBehind = DATA.MAX_SECONDS
+                data.relativeGapAhead = -max_seconds
+                data.relativeGapBehind = max_seconds
 
     # Output extra info
     output.nearestLine = nearest_line
