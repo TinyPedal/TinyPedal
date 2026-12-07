@@ -1,0 +1,100 @@
+name: Build and Release RaceOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_name:
+        description: "Build name"
+        default: ""
+        required: false
+        type: string
+      draft_release:
+        description: "Draft release"
+        default: true
+        required: true
+        type: boolean
+      prerelease:
+        description: "Prerelease"
+        default: false
+        required: false
+        type: boolean
+      test_build:
+        description: "Test build (only upload workflow artifact, do not create release)"
+        default: false
+        required: false
+        type: boolean
+
+run-name: ${{ inputs.build_name || 'Build RaceOS' }}
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    outputs:
+      app_ver: ${{ steps.get_ver.outputs.app_ver }}
+      sha256: ${{ steps.get_hash.outputs.hash_output }}
+
+    steps:
+      - name: Checkout repository and submodules
+        uses: actions/checkout@v7
+        with:
+          submodules: "true"
+
+      - name: Set up Python 3.12 environment
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          architecture: "x64"
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install PySide6 psutil pyinstaller
+
+      - name: Fetch RaceOS version
+        id: get_ver
+        shell: pwsh
+        run: |
+          $tp_ver = python -c "from tinypedal.constant import APP; print(APP.VERSION)"
+          echo "app_ver=$tp_ver" >> $env:GITHUB_OUTPUT
+          echo "TinyPedal-RaceOS Version: $tp_ver"
+
+      - name: Build Windows executable and ZIP
+        run: |
+          python build_pyinstaller.py
+
+      - name: Check SHA256 hash sum
+        id: get_hash
+        shell: bash
+        run: |
+          zip_path="dist/TinyPedal-RaceOS-v${{ steps.get_ver.outputs.app_ver }}-windows.zip"
+          sha256hash=$(sha256sum "$zip_path" | sed 's/\*//g')
+          echo "hash_output=${sha256hash}" >> "$GITHUB_OUTPUT"
+          echo "$sha256hash"
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TinyPedal-RaceOS-v${{ steps.get_ver.outputs.app_ver }}-windows
+          path: dist/TinyPedal-RaceOS-v${{ steps.get_ver.outputs.app_ver }}-windows.zip
+          if-no-files-found: error
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v3
+        if: ${{ !inputs.test_build }}
+        with:
+          draft: ${{ inputs.draft_release }}
+          prerelease: ${{ inputs.prerelease }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag_name: v${{ steps.get_ver.outputs.app_ver }}
+          name: TinyPedal-RaceOS v${{ steps.get_ver.outputs.app_ver }}
+          body: |
+            ## TinyPedal-RaceOS v${{ steps.get_ver.outputs.app_ver }}
+
+            ### Hash sum
+            ---
+            SHA256: `${{ steps.get_hash.outputs.hash_output }}`
+          files: |
+            dist/TinyPedal-RaceOS-v${{ steps.get_ver.outputs.app_ver }}-windows.zip
