@@ -55,6 +55,7 @@ class Realtime(DataModule):
         timeout_timer_1000 = timeout_timer(0.99)
         track_length = 0.0
         in_race = False
+        class_sector_best: dict[str, list[float]] = {}
 
         while not _event_wait(update_interval):
             if not realtime_state.paused:
@@ -68,6 +69,7 @@ class Realtime(DataModule):
                     last_player_index = -1
                     last_session_elapsed = -1
                     last_session_type = -1
+                    class_sector_best.clear()
 
                 veh_total = api.read.vehicle.total_vehicles()
 
@@ -101,6 +103,7 @@ class Realtime(DataModule):
                             track_length,
                             in_race,
                             timeout_1000,
+                            class_sector_best,
                         )
 
                         # Conditional updates
@@ -133,6 +136,11 @@ class Realtime(DataModule):
                             update_qualify_position(dataset_temp)
 
                         # Reset check
+                        if last_session_elapsed > session_elapsed or last_session_type != session_type:
+                            class_sector_best.clear()
+                            for data in output.dataSet:
+                                data.sectorHistory.reset()
+
                         if (
                             last_veh_total != veh_total
                             or last_player_index != player_index
@@ -260,6 +268,7 @@ def update_priority_low(
     track_length: float,
     in_race: bool,
     timeout_1000: float,
+    class_sector_best: dict[str, list[float]],
 ) -> None:
     """Update vehicle info - low priority data"""
     nearest_time_behind = DATA.MAX_SECONDS
@@ -307,6 +316,8 @@ def update_priority_low(
         # Name (sync on driver change or stationary)
         is_stopped = data.speed < 0.3
         driver_name = api.read.vehicle.driver_name(index)
+        if data.driverName != driver_name:
+            data.sectorHistory.reset()
         if (is_stopped and in_pit != 2) or data.driverName != driver_name:
             data.driverName = driver_name
             data.vehicleName = api.read.vehicle.vehicle_model(index)
@@ -331,11 +342,21 @@ def update_priority_low(
         data.pitRequested = api.read.vehicle.pit_request(index)
         data.pitTimer.update(in_pit, elapsed_time, laps_completed, is_stopped)
 
-        # Lap time, validation
+        # Lap time, validation & sector tracking
         data.bestLapTime = api.read.timing.best_laptime(index)
         data.lastLapTime = api.read.timing.last_laptime(index)
         if 100 > data.distanceIntoLap > 20:  # check only at start of lap
             data.lapTimeHistory.update(data.lastLapTime, laps_completed, data.bestLapTime)
+        class_best = class_sector_best.get(data.vehicleClass)
+        if class_best is None:
+            class_best = [DATA.MAX_SECONDS, DATA.MAX_SECONDS, DATA.MAX_SECONDS]
+            class_sector_best[data.vehicleClass] = class_best
+        data.sectorHistory.update(
+            api.read.timing.sector_index(index),
+            api.read.timing.last_sector(index),
+            in_pit,
+            class_best,
+        )
 
         # Fuel, energy, stint usage
         fuel_remaining = api.read.engine.fuel_fraction(index)
@@ -389,6 +410,12 @@ def update_priority_low(
         if timeout_1000:
             data.relativeDeltaAhead.update(-data.relativeGapAhead)
             data.relativeDeltaBehind.update(data.relativeGapBehind)
+
+    # Refresh sector dash states against updated class bests
+    for data in output.activeDataSet:
+        class_best = class_sector_best.get(data.vehicleClass)
+        if class_best is not None:
+            data.sectorHistory.refresh_states(class_best)
 
     # Output extra info
     output.nearestTraffic = nearest_time_behind

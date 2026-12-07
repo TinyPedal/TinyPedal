@@ -25,8 +25,30 @@ from __future__ import annotations
 from typing import Any
 
 from PySide2.QtCore import QRectF, Qt
-from PySide2.QtGui import QFont, QPainter, QPen, QPixmap
+from PySide2.QtGui import QBrush, QColor, QFont, QLinearGradient, QPainter, QPen, QPixmap
 from PySide2.QtWidgets import QWidget
+
+
+def _draw_glass_background(painter: QPainter, bg: Any, width: int, height: int) -> None:
+    """Draw Dark Glass gradient background with rounded border."""
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setRenderHint(QPainter.TextAntialiasing)
+    if bg != Qt.transparent and bg:
+        bg_col = QColor(bg)
+        if bg_col.isValid() and bg_col.alpha() > 0:
+            grad = QLinearGradient(0, 0, 0, height)
+            if bg_col.lightness() > 140:
+                grad.setColorAt(0.0, bg_col.lighter(106))
+                grad.setColorAt(1.0, bg_col.darker(110))
+                border_color = QColor(0, 210, 255, 180)
+            else:
+                grad.setColorAt(0.0, bg_col.lighter(116))
+                grad.setColorAt(0.5, bg_col)
+                grad.setColorAt(1.0, bg_col.darker(110))
+                border_color = QColor(255, 255, 255, 14)
+            painter.setBrush(QBrush(grad))
+            painter.setPen(QPen(border_color, 1))
+            painter.drawRoundedRect(QRectF(0.5, 0.5, width - 1, height - 1), 2.5, 2.5)
 
 
 class WheelGaugeBar(QWidget):
@@ -491,12 +513,84 @@ class RawText(QWidget):
     def paintEvent(self, event):
         """Draw"""
         painter = QPainter(self)
+        _draw_glass_background(painter, self.bg, self._width, self._height)
         if self._last_fg != self.fg:
             self._last_fg = self.fg  # avoid calling re-set color if same
             self._pen_text.setColor(self.fg)
         painter.setPen(self._pen_text)
-        painter.fillRect(0, 0, self._width, self._height, self.bg)
         painter.drawText(self._offset_x, self._offset_y, self._width, self._height, self._alignment, self.text)
+
+
+class LapTimeSectors(RawText):
+    """Lap time text with 3 bottom sector indicator dashes (S1, S2, S3)"""
+
+    def __init__(
+        self,
+        parent,
+        font: QFont | None = None,
+        text: str = "",
+        padding: int = 0,
+        width: int = 0,
+        height: int = 0,
+        fixed_width: int = 0,
+        fixed_height: int = 0,
+        offset_y: int = 0,
+        fg_color: str = "",
+        bg_color: str = "",
+        alignment: str = "Center",
+        sector_colors: tuple[str, str, str, str] = ("#555555", "#FFCC00", "#2ECC71", "#CC44FF"),
+        show_sectors: bool = True,
+        last: Any | None = None,
+    ):
+        super().__init__(
+            parent=parent,
+            font=font,
+            text=text,
+            padding=padding,
+            width=width,
+            height=height,
+            fixed_width=fixed_width,
+            fixed_height=fixed_height,
+            offset_y=offset_y,
+            fg_color=fg_color,
+            bg_color=bg_color,
+            alignment=alignment,
+            last=last,
+        )
+        self.sectors: tuple[int, int, int] | tuple[()] = ()
+        self.show_sectors = show_sectors
+        self._sector_brushes = tuple(QBrush(QColor(c)) for c in sector_colors)
+
+    def clear(self):
+        """Clear display"""
+        self.sectors = ()
+        super().clear()
+
+    def paintEvent(self, event):
+        """Draw laptime text and optional 3 sector indicator dashes"""
+        painter = QPainter(self)
+        _draw_glass_background(painter, self.bg, self._width, self._height)
+        if self._last_fg != self.fg:
+            self._last_fg = self.fg
+            self._pen_text.setColor(self.fg)
+        painter.setPen(self._pen_text)
+
+        has_sectors = self.show_sectors and len(self.sectors) == 3
+        text_offset_y = self._offset_y - 1 if has_sectors else self._offset_y
+        painter.drawText(self._offset_x, text_offset_y, self._width, self._height, self._alignment, self.text)
+
+        if has_sectors:
+            dash_h = max(2.0, self._height * 0.12)
+            dash_y = self._height - dash_h - 1.5
+            side_margin = 3.0
+            gap = 2.0
+            dash_w = max(4.0, (self._width - side_margin * 2.0 - gap * 2.0) / 3.0)
+            painter.setPen(Qt.NoPen)
+            for idx, state in enumerate(self.sectors):
+                brush_idx = state if 0 <= state < len(self._sector_brushes) else 0
+                painter.setBrush(self._sector_brushes[brush_idx])
+                dash_x = side_margin + idx * (dash_w + gap)
+                painter.drawRoundedRect(QRectF(dash_x, dash_y, dash_w, dash_h), 1.0, 1.0)
 
 
 class RawImage(QWidget):
@@ -544,7 +638,7 @@ class RawImage(QWidget):
     def paintEvent(self, event):
         """Draw"""
         painter = QPainter(self)
-        painter.fillRect(0, 0, self._width, self._height, self.bg)
+        _draw_glass_background(painter, self.bg, self._width, self._height)
         if isinstance(self.image, QPixmap):
             painter.drawPixmap(
                 (self._width - self.image.width()) // 2,  # align center
@@ -554,7 +648,7 @@ class RawImage(QWidget):
 
 
 class MultiCompounds(QWidget):
-    """Multi color compounds text"""
+    """Multi color compounds text or 2x2 dot grid"""
 
     def __init__(
         self,
@@ -569,12 +663,18 @@ class MultiCompounds(QWidget):
         fg_color: str = "",
         bg_color: str = "",
         last: Any | None = None,
+        as_dots: bool = False,
     ):
         super().__init__(parent)
         if font is not None:
             self.setFont(font)
 
-        self.setMinimumWidth(count * (width + spacing) + padding * 2)
+        self.as_dots = as_dots
+        if as_dots and count == 4:
+            col_w = max(int(height * 0.95), 18)
+            self.setMinimumWidth(col_w + padding * 2)
+        else:
+            self.setMinimumWidth(count * (width + spacing) + padding * 2)
         self.setFixedHeight(height)
 
         self.state = None
@@ -604,24 +704,50 @@ class MultiCompounds(QWidget):
     def paintEvent(self, event):
         """Draw"""
         painter = QPainter(self)
-        painter.fillRect(0, 0, self._width, self._height, self.bg)
-        if not self.compounds:
+        _draw_glass_background(painter, self.bg, self._width, self._height)
+        if not any(self.compounds):
             return
-        # Recalculate padding in case width increased
-        padding = (self._width - self._count * self._word_width) // 2
-        for index, compound in enumerate(self.compounds):
-            if compound == "":
-                continue
-            self._pen_text.setColor(self.colors[index])
-            painter.setPen(self._pen_text)
-            painter.drawText(
-                padding + self._word_width * index,
-                self._offset_y,
-                self._word_width,
-                self._height,
-                Qt.AlignCenter,
-                compound,
+        if self.as_dots and self._count == 4:
+            # 2x2 dot grid: Top-Left=FL, Top-Right=FR, Bottom-Left=RL, Bottom-Right=RR
+            avail_h = self._height - 4
+            dot_d = max(4.5, avail_h * 0.40)
+            gap = max(2.0, dot_d * 0.38)
+            grid_w = dot_d * 2.0 + gap
+            grid_h = dot_d * 2.0 + gap
+            start_x = (self._width - grid_w) / 2.0
+            start_y = (self._height - grid_h) / 2.0
+            coords = (
+                (start_x, start_y),
+                (start_x + dot_d + gap, start_y),
+                (start_x, start_y + dot_d + gap),
+                (start_x + dot_d + gap, start_y + dot_d + gap),
             )
+            painter.setPen(Qt.NoPen)
+            for idx in range(4):
+                col_val = self.colors[idx] if idx < len(self.colors) else None
+                col = QColor(col_val) if col_val else QColor()
+                if not col.isValid() or col.alpha() == 0 or (idx < len(self.compounds) and not self.compounds[idx]):
+                    painter.setBrush(QBrush(QColor(60, 60, 60, 160)))
+                else:
+                    painter.setBrush(QBrush(col))
+                cx, cy = coords[idx]
+                painter.drawEllipse(QRectF(cx, cy, dot_d, dot_d))
+        else:
+            # Recalculate padding in case width increased
+            padding = (self._width - self._count * self._word_width) // 2
+            for index, compound in enumerate(self.compounds):
+                if compound == "":
+                    continue
+                self._pen_text.setColor(self.colors[index])
+                painter.setPen(self._pen_text)
+                painter.drawText(
+                    padding + self._word_width * index,
+                    self._offset_y,
+                    self._word_width,
+                    self._height,
+                    Qt.AlignCenter,
+                    compound,
+                )
 
 
 class DeltaLapTime(QWidget):
@@ -684,7 +810,7 @@ class DeltaLapTime(QWidget):
     def paintEvent(self, event):
         """Draw"""
         painter = QPainter(self)
-        painter.fillRect(0, 0, self._width, self._height, self.bg)
+        _draw_glass_background(painter, self.bg, self._width, self._height)
         if not self.delta:
             return
         # Recalculate padding in case width increased

@@ -483,6 +483,76 @@ class PitTimer:
 
 
 @slotclass
+class SectorHistory:
+    """Vehicle sector timing & status history (0=pending, 1=slower, 2=personal best, 3=class best)"""
+
+    sectorTimes: list[float] = df_list(0.0, 3)
+    sectorBest: list[float] = df_list(DATA.MAX_SECONDS, 3)
+    sectorStates: tuple[int, int, int] = (0, 0, 0)
+    _last_sector_idx: int = -1
+
+    def reset(self):
+        """Reset sector history"""
+        self.__init__()
+
+    def update(self, sector_idx: int, last_sector: float, in_pit: int, class_best: list[float]):
+        """Update sector history on sector transitions, keeping full lap visible through S1"""
+        if in_pit == 2:
+            if self.sectorStates != (0, 0, 0):
+                self.sectorTimes[:] = (0.0, 0.0, 0.0)
+                self.sectorStates = (0, 0, 0)
+            self._last_sector_idx = sector_idx
+            return
+
+        if self._last_sector_idx == -1:
+            self._last_sector_idx = sector_idx
+            return
+
+        if sector_idx != self._last_sector_idx:
+            if self._last_sector_idx == 0 and sector_idx == 1:
+                # Closed S1 of new lap: clear S2/S3 from previous lap
+                self.sectorTimes[1] = 0.0
+                self.sectorTimes[2] = 0.0
+                completed_idx = 0
+            elif self._last_sector_idx == 1 and sector_idx == 2:
+                self.sectorTimes[2] = 0.0
+                completed_idx = 1
+            elif self._last_sector_idx == 2 and sector_idx == 0:
+                # Closed S3: all 3 sectors stay visible until next S1 closes
+                completed_idx = 2
+            else:
+                self.sectorTimes[:] = (0.0, 0.0, 0.0)
+                completed_idx = -1
+
+            self._last_sector_idx = sector_idx
+
+            if completed_idx >= 0:
+                if 0.0 < last_sector < DATA.MAX_SECONDS:
+                    self.sectorTimes[completed_idx] = last_sector
+                    if last_sector < self.sectorBest[completed_idx]:
+                        self.sectorBest[completed_idx] = last_sector
+                    if last_sector < class_best[completed_idx]:
+                        class_best[completed_idx] = last_sector
+                else:
+                    self.sectorTimes[completed_idx] = 0.0
+
+    def refresh_states(self, class_best: list[float]):
+        """Compute sector dash states against personal best and class best"""
+        states = [0, 0, 0]
+        for i in range(3):
+            t = self.sectorTimes[i]
+            if t <= 0.0:
+                states[i] = 0
+            elif t <= class_best[i] + 1e-6:
+                states[i] = 3
+            elif t <= self.sectorBest[i] + 1e-6:
+                states[i] = 2
+            else:
+                states[i] = 1
+        self.sectorStates = (states[0], states[1], states[2])
+
+
+@slotclass
 class VehicleData:
     """Vehicle data"""
 
@@ -544,6 +614,7 @@ class VehicleData:
     fuelHistory: DeltaFuelHistory = df_wrap(DeltaFuelHistory)
     energyHistory: DeltaFuelHistory = df_wrap(DeltaFuelHistory)
     lapTimeHistory: DeltaLapTimeHistory = df_wrap(DeltaLapTimeHistory)
+    sectorHistory: SectorHistory = df_wrap(SectorHistory)
     relativeDeltaAhead: DeltaTimeInterval = df_wrap(DeltaTimeInterval)
     relativeDeltaBehind: DeltaTimeInterval = df_wrap(DeltaTimeInterval)
 

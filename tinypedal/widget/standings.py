@@ -29,7 +29,7 @@ from ..userfile.custom_image import load_brand_logo_image
 from ..userfile.heatmap import select_compound_color, select_compound_symbol
 from ..validator import is_transparent_color
 from ._base import Overlay
-from ._painter import DeltaLapTime, MultiCompounds
+from ._painter import DeltaLapTime, LapTimeSectors, MultiCompounds
 
 
 class Realtime(Overlay):
@@ -306,14 +306,26 @@ class Realtime(Overlay):
                     self.wcfg["background_color_player_fastest_last_laptime"],
                 ),
             )
-            self.bars_lpt = self.set_rawtext(
-                padding=bar_padx,
-                width=8 * font_m.width,
-                fixed_height=font_m.height,
-                offset_y=font_m.voffset,
-                fg_color=self.bar_style_lpt[0][0],
-                bg_color=self.bar_style_lpt[0][1],
-                count=self.veh_range,
+            self.show_laptime_sectors = bool(self.wcfg.get("show_laptime_sectors", True))
+            sector_colors = (
+                self.wcfg.get("font_color_laptime_sector_pending", "#555555"),
+                self.wcfg.get("font_color_laptime_sector_slower", "#FFCC00"),
+                self.wcfg.get("font_color_laptime_sector_personal_best", "#2ECC71"),
+                self.wcfg.get("font_color_laptime_sector_class_best", "#CC44FF"),
+            )
+            self.bars_lpt = tuple(
+                LapTimeSectors(
+                    parent=self,
+                    padding=bar_padx,
+                    width=8 * font_m.width,
+                    fixed_height=font_m.height,
+                    offset_y=font_m.voffset,
+                    fg_color=self.bar_style_lpt[0][0],
+                    bg_color=self.bar_style_lpt[0][1],
+                    sector_colors=sector_colors,
+                    show_sectors=self.show_laptime_sectors,
+                )
+                for _ in range(self.veh_range)
             )
             self.set_grid_layout_table_column(
                 layout=layout,
@@ -519,7 +531,8 @@ class Realtime(Overlay):
             )
         # Tyre compound
         if self.wcfg["show_tyre_compound"]:
-            self.count_tcp = 4 if self.wcfg["show_compound_for_each_wheel"] else 1
+            use_dots = bool(self.wcfg.get("show_compound_as_dots", True))
+            self.count_tcp = 4 if (self.wcfg["show_compound_for_each_wheel"] or use_dots) else 1
             self.bar_style_tcp = (
                 (
                     self.wcfg["font_color_tyre_compound"],
@@ -541,6 +554,7 @@ class Realtime(Overlay):
                     offset_y=font_m.voffset,
                     fg_color=self.bar_style_tcp[0][0],
                     bg_color=self.bar_style_tcp[0][1],
+                    as_dots=use_dots,
                 )
                 for _ in range(self.veh_range)
             )
@@ -954,20 +968,24 @@ class Realtime(Overlay):
                 self.update_int(self.bars_int[idx], time_int, hi_player, state)
             # Vehicle laptime
             if _option["show_laptime"]:
+                show_pit_timer = False
                 if _option["show_pitstop_duration_while_requested_pitstop"] and plr_data.pitRequested:
                     laptime = self.set_pittime(data.inPit, data.pitTimer.elapsed)
                     is_class_best = False
+                    show_pit_timer = True
                 elif in_race or _option["show_best_laptime"]:
                     if data.pitTimer.pitting:
                         laptime = self.set_pittime(data.inPit, data.pitTimer.elapsed)
                         is_class_best = False
+                        show_pit_timer = True
                     else:
                         laptime = self.set_laptime(data.lastLapTime)
                         is_class_best = data.isClassFastestLastLap
                 else:
                     laptime = self.set_laptime(data.bestLapTime)
                     is_class_best = False
-                self.update_lpt(self.bars_lpt[idx], laptime, is_class_best, hi_player, state)
+                sector_states = data.sectorHistory.sectorStates if (self.show_laptime_sectors and not show_pit_timer) else ()
+                self.update_lpt(self.bars_lpt[idx], laptime, is_class_best, sector_states, hi_player, state)
             # Vehicle best laptime
             if _option["show_best_laptime"]:
                 if in_race and _option["show_best_laptime_from_recent_laps_in_race"]:
@@ -1125,10 +1143,11 @@ class Realtime(Overlay):
         if target.last != data:
             target.last = data
             if self.wcfg["show_highlighted_fastest_last_laptime"] and data[1]:
-                color_index = 2 + data[2]
+                color_index = 2 + data[3]
             else:
-                color_index = data[2]
+                color_index = data[3]
             target.text = data[0][:8]
+            target.sectors = data[2]
             target.fg, target.bg = self.bar_style_lpt[color_index]
             self.toggle_visibility(target, data[-1])
 
@@ -1196,7 +1215,10 @@ class Realtime(Overlay):
             target.last = data
             color = self.bar_style_tcp[data[1]]
             target.bg = color[1]
-            show_color_by_type = (not data[1] and self.wcfg["show_compound_color_by_type"])
+            show_color_by_type = (
+                (not data[1] and self.wcfg["show_compound_color_by_type"])
+                or getattr(target, "as_dots", False)
+            )
             # Single compound
             if self.count_tcp == 1:
                 compound = data[0][0]

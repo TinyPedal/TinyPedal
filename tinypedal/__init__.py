@@ -69,7 +69,7 @@ def start():
     """Launch check & start app"""
     # Check whether running from source
     exe_name = "tinypedal.exe"
-    if exe_name not in sys.executable:
+    if exe_name not in sys.executable.lower():
         exe_name = "python run.py"
         os.environ["RUN_FROM_SOURCE"] = "TRUE"
 
@@ -96,12 +96,19 @@ def start():
         default=1,
         help="set running mode:; '0' allow multiple instances; '1' single instance (default)",
     )
+    # Detect available PySide version for source runs
+    try:
+        import PySide2  # noqa: F401
+        default_pyside = 2
+    except ImportError:
+        default_pyside = 6
+
     arg_pyside = argument.add_argument(
         name="pyside",
         arguments=("-p", "--pyside"),
         choices=(2, 6),
-        default=2,
-        help="set PySide version; '2' PySide2 (default); '6' PySide6",
+        default=default_pyside,
+        help=f"set PySide version; '2' PySide2; '6' PySide6 (default: {default_pyside})",
     )
 
     # Load command line arguments
@@ -244,6 +251,11 @@ def override_pyside_version(version: int = 6):
         return
     # Import PySide6 directly so it works with build script
     from PySide6 import QtCore, QtGui, QtMultimedia, QtWidgets
+
+    if not hasattr(QtWidgets, "QAction"):
+        QtWidgets.QAction = QtGui.QAction
+    if not hasattr(QtWidgets, "QActionGroup"):
+        QtWidgets.QActionGroup = QtGui.QActionGroup
 
     original = "PySide2"
     override = "PySide6"
