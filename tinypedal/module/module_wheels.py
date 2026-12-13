@@ -392,6 +392,8 @@ def calc_brake_wear(output: WheelsInfo, min_delta_distance: float, min_failure_t
             brake_wear_curr[:] = DATA.WHEELS_ZERO
             brake_wear_valid[:] = DATA.WHEELS_ZERO
             brake_max_thickness[:] = DATA.WHEELS_ZERO
+            failure_record[:] = DATA.WHEELS_ZERO
+            failure_timer[:] = DATA.WHEELS_ZERO
             delta_array_raw[:] = (DATA.WHEELS_DELTA_DEFAULT,)
             delta_array_last = (DATA.WHEELS_DELTA_DEFAULT,)
 
@@ -418,6 +420,8 @@ def calc_brake_wear(output: WheelsInfo, min_delta_distance: float, min_failure_t
         elapsed_time = api.read.timing.elapsed()
         delta_time = elapsed_time - last_elapsed_time
         last_elapsed_time = elapsed_time
+        if delta_time > 1:
+            delta_time = 0
         if delta_time <= 0:
             continue
 

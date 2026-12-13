@@ -23,7 +23,6 @@ Fuel calculator
 from __future__ import annotations
 
 import os
-from collections import deque
 
 from PySide2.QtCore import QPoint, Qt
 from PySide2.QtGui import QBrush, QColor, QLinearGradient, QPainter
@@ -478,7 +477,7 @@ class HistoryPanel(QWidget):
 
         table.setFixedWidth(width)
 
-    def refresh(self, dataset: deque[ConsumptionData]):
+    def refresh(self, dataset: list[ConsumptionData]):
         """Refresh history data table"""
         table = self.table_history
         table.setRowCount(0)
@@ -593,7 +592,7 @@ class CalculatorPanel(QWidget):
         self.setLayout(layout_panel)
         self.setFixedWidth(self.sizeHint().width() * 0.9)
 
-    def fill_in_data(self, dataset: deque[ConsumptionData]):
+    def fill_in_data(self, dataset: list[ConsumptionData]):
         """Fill in history data to edit"""
         latest_history = dataset[0]
         # Load laptime from last valid lap

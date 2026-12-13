@@ -22,8 +22,6 @@ Stint history Widget
 
 from __future__ import annotations
 
-from collections import deque
-
 from .. import calculation as calc
 from .. import minfo, units
 from ..module_info import StintData
@@ -351,7 +349,7 @@ class Realtime(Overlay):
             target.text = f"{text_consist}{self.sign_consist}"
             target.update()
 
-    def update_stint_history(self, dataset: deque[StintData]):
+    def update_stint_history(self, dataset: list[StintData]):
         """Stint history data"""
         show_energy = self.wcfg["show_virtual_energy_if_available"]
         for index in range(self.stint_slot):

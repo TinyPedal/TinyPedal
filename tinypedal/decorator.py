@@ -56,7 +56,7 @@ def df_list(value: Any, count: int = 1):
 def df_deque(value: Any, count: int = 1):
     """Default factory for deque data"""
     if value is None:
-        return deque([], count)
+        return lambda: deque([], count)
     if callable(value):
         return lambda: deque([value()], count)
     return lambda: deque([value], count)
