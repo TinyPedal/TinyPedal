@@ -1,3 +1,8 @@
+WIP
+-----------------------------
+* Wheels Module
+  - Fixed incorrect brake failure detection when mechanic failure setting is disabled in game.
+
 2.54.0 (2026-12-04)
 -----------------------------
 * Preset management

@@ -467,6 +467,11 @@ def calc_brake_wear(output: WheelsInfo, min_delta_distance: float, min_failure_t
 
         # Calculate wear difference & accumulated wear
         for idx, brake_curr in enumerate(brake_curr_set):
+            # Calibrate max thickness
+            if brake_max_thickness[idx] < brake_curr:
+                brake_max_thickness[idx] = brake_curr
+                output.maxBrakeThickness[idx] = brake_curr
+
             # Log brake failure
             if failure_record[idx] != brake_curr > 0:
                 failure_record[idx] = brake_curr
@@ -474,6 +479,7 @@ def calc_brake_wear(output: WheelsInfo, min_delta_distance: float, min_failure_t
             elif (
                 brake_input > 0.2  # min 20% brake input
                 and not realtime_state.spectating
+                and failure_record[idx] < brake_max_thickness[idx]
                 and failure_timer[idx] < min_failure_time
                 and abs(wheel_rot[idx]) > 4  # min 4 rotation per second
             ):
@@ -489,11 +495,6 @@ def calc_brake_wear(output: WheelsInfo, min_delta_distance: float, min_failure_t
                         failure=round(failure_record[idx], 2),
                     )
                     output.failureBrakeThickness[:] = brake_failure_thickness(brake_name_front, brake_name_rear)
-
-            # Calibrate max thickness
-            if brake_max_thickness[idx] < brake_curr:
-                brake_max_thickness[idx] = brake_curr
-                output.maxBrakeThickness[idx] = brake_curr
 
             # Ignore wear difference while in pit
             if in_pits:
