@@ -618,8 +618,8 @@ class Vehicle(ABC):
         """Get Local player index"""
 
     @abstractmethod
-    def slot_id(self, index: int | None = None) -> int:
-        """Vehicle slot id"""
+    def unique_id(self, index: int | None = None) -> int:
+        """Vehicle unique id"""
 
     @abstractmethod
     def driver_name(self, index: int | None = None) -> str:

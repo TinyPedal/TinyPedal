@@ -67,14 +67,14 @@ def local_scoring_index(scor_veh: Sequence[rf2_data.rF2VehicleScoring]) -> int:
     return INVALID_INDEX
 
 
-def local_scoring_index_by_id(slot_id: int, scor_veh: Sequence[rf2_data.rF2VehicleScoring]) -> int:
-    """Find local player scoring index by slot id
+def local_scoring_index_by_id(car_id: int, scor_veh: Sequence[rf2_data.rF2VehicleScoring]) -> int:
+    """Find local player scoring index by car id
 
     Args:
         scor_veh: scoring array.
     """
     for scor_idx, veh_info in enumerate(scor_veh):
-        if veh_info.mID == slot_id:
+        if veh_info.mID == car_id:
             return scor_idx
     return INVALID_INDEX
 
@@ -151,7 +151,7 @@ class SyncData:
         "synced",
         "resets",
         "override_player_index",
-        "player_slot_id",
+        "player_car_id",
         "player_scor_index",
         "player_scor",
         "player_tele",
@@ -168,7 +168,7 @@ class SyncData:
         self.synced = False
         self.resets = 0
         self.override_player_index = False
-        self.player_slot_id = INVALID_INDEX
+        self.player_car_id = INVALID_INDEX
         self.player_scor_index = INVALID_INDEX
         self.player_scor = None
         self.player_tele = None
@@ -194,7 +194,7 @@ class SyncData:
         """
         # Update scoring index
         if self.override_player_index:
-            scor_idx = local_scoring_index_by_id(self.player_slot_id, self.dataset.scor.data.mVehicles)
+            scor_idx = local_scoring_index_by_id(self.player_car_id, self.dataset.scor.data.mVehicles)
         else:
             scor_idx = local_scoring_index(self.dataset.scor.data.mVehicles)
         if scor_idx == INVALID_INDEX:
@@ -291,7 +291,7 @@ class SyncData:
         data_freezed = True  # whether data is freezed
 
         last_in_garage = False
-        last_slot_id = INVALID_INDEX
+        last_car_id = INVALID_INDEX
         reset_counter = 0
         update_delay = 0.5  # longer delay while inactive
 
@@ -323,18 +323,18 @@ class SyncData:
 
             if last_session_timestamp != session_timestamp:
                 in_garage = self.player_scor.mInGarageStall
-                slot_id = self.player_scor.mID
+                car_id = self.player_scor.mID
                 if (
                     last_session_timestamp > session_timestamp  # session changed
                     or last_in_garage < in_garage  # returned to garage
-                    or last_slot_id != slot_id  # changed slot id
+                    or last_car_id != car_id  # changed car id
                 ):
                     self.resets += 1
 
                 last_update_time = monotonic()
                 last_session_timestamp = session_timestamp
                 last_in_garage = in_garage
-                last_slot_id = slot_id
+                last_car_id = car_id
 
             if data_freezed:
                 # Check while IN freeze state
@@ -434,7 +434,7 @@ class RF2Info:
 
     def setPlayerIndex(self, index: int = INVALID_INDEX) -> None:
         """Manual override player index"""
-        self._sync.player_slot_id = max(index, INVALID_INDEX)
+        self._sync.player_car_id = max(index, INVALID_INDEX)
 
     @property
     def rf2ScorInfo(self) -> rf2_data.rF2ScoringInfo:

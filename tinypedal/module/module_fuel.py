@@ -138,8 +138,6 @@ def calc_consumption(
 
     combo_name = ""
     delta_array_last = ()
-    used_last_valid = 0.0
-    laptime_pace = 0.0
 
     while True:
         reset = yield None
@@ -183,18 +181,8 @@ def calc_consumption(
 
             amount_start = -DATA.FLOAT_INF  # start fuel reading
             amount_last = 0.0  # last fuel reading
-            amount_need_abs = 0.0  # total fuel (absolute) need to finish race
-            amount_need_rel = 0.0  # total additional fuel (relative) need to finish race
-            amount_end = 0.0  # amount fuel left at the end of stint before pitting
             used_curr = 0.0  # current lap fuel consumption
             used_last_raw = used_last_valid  # raw usage
-            used_est = 0.0  # estimated fuel consumption, for calculation only
-            est_runlaps = 0.0  # estimate laps current fuel can last
-            est_runmins = 0.0  # estimate minutes current fuel can last
-            est_empty = 0.0  # estimate empty capacity at end of current lap
-            est_pits_late = 0.0  # estimate end-stint pit stop counts
-            est_pits_early = 0.0  # estimate end-lap pit stop counts
-            used_est_less = 0.0  # estimate fuel consumption for one less pit stop
 
             last_elapsed_time = 0.0
             last_lap_number = DATA.MAX_LAPS
@@ -204,16 +192,22 @@ def calc_consumption(
             pos_last = 0.0  # last checked vehicle position
             pos_synced_last = 0.0  # estimated vehicle position
 
+        # Delta time
+        elapsed_time = api.read.timing.elapsed()
+        if last_elapsed_time == elapsed_time:
+            continue
+        delta_elapsed = elapsed_time - last_elapsed_time
+        last_elapsed_time = elapsed_time
+
         # Read telemetry
         capacity, amount_curr = telemetry_func()
         lap_number = api.read.lap.completed()
-        elapsed_time = api.read.timing.elapsed()
         laptime_curr = api.read.timing.current_laptime()
         time_left = api.read.session.remaining()
-        in_garage = api.read.vehicle.in_garage()
+        in_pits = api.read.vehicle.in_pits()
+        is_pit_lap |= in_pits
         pos_curr = api.read.lap.distance()
         lap_into = api.read.lap.progress()
-        is_pit_lap |= api.read.vehicle.in_pits()
         laptime_pace = minfo.delta.lapTimePace
         pos_synced = minfo.delta.lapDistance
 
@@ -232,12 +226,6 @@ def calc_consumption(
         elif amount_last > amount_curr:
             used_curr += amount_diff
             amount_last = amount_curr
-
-        if last_elapsed_time != elapsed_time:
-            time_diff = elapsed_time - last_elapsed_time
-            last_elapsed_time = elapsed_time
-            if time_diff > 0:
-                output.rateOfConsumption = amount_diff / time_diff
 
         # Lap start & finish detection
         if last_lap_number != lap_number and 0 < pos_curr < 200:
@@ -287,17 +275,12 @@ def calc_consumption(
         # Calc delta
         if pos_synced_last != pos_synced:
             pos_synced_last = pos_synced
-            # Update delta
             delta_fuel = calc.delta_telemetry(
                 delta_array_last,
                 pos_synced,
                 used_curr,
-                laptime_curr > 0.3 and not in_garage,  # 300ms delay
+                laptime_curr > 0.3 and not in_pits,  # 300ms delay
             )
-
-        # Exclude first lap & pit in/out lap
-        used_est = calc.end_lap_consumption(
-            used_last_valid, delta_fuel, 0 == is_pit_lap < lap_number)
 
         # Total refuel = laps left * last consumption - remaining fuel
         if api.read.session.finish_type(minfo.vehicles.finishAsLap):  # lap-type
@@ -313,28 +296,41 @@ def calc_consumption(
             laps_left = calc.time_type_laps_remain(
                 full_laps_left, lap_into)
 
+        # Estimated fuel consumption, for calculation only
+        # Exclude first lap & pit in/out lap
+        used_est = used_last_valid + delta_fuel * (0 == is_pit_lap < lap_number)
+
+        # Total fuel (absolute) need to finish race
         amount_need_abs = laps_left * used_est
 
+        # Total additional fuel (relative) need to finish race
         amount_need_rel = amount_need_abs - amount_curr
 
+        # Amount fuel left at the end of stint before pitting
         amount_end = calc.end_stint_fuel(
             amount_curr, used_curr, used_est)
 
+        # Estimate laps current fuel can last
         est_runlaps = calc.end_stint_laps(
             amount_curr, used_est)
 
+        # Estimate minutes current fuel can last
         est_runmins = calc.end_stint_minutes(
             est_runlaps, laptime_pace)
 
+        # Estimate empty capacity at end of current lap
         est_empty = calc.end_lap_empty_capacity(
             capacity, amount_curr + used_curr, used_last_valid + delta_fuel)
 
+        # Estimate end-stint pit stop counts
         est_pits_late = calc.end_stint_pit_counts(
             amount_need_rel, capacity - amount_end)
 
+        # Estimate end-lap pit stop counts
         est_pits_early = calc.end_lap_pit_counts(
             amount_need_rel, est_empty, capacity - amount_end)
 
+        # Estimate fuel consumption for one less pit stop
         used_est_less = calc.one_less_pit_stop_consumption(
             est_pits_late, capacity, amount_curr, laps_left)
 
@@ -354,5 +350,7 @@ def calc_consumption(
         output.estimatedNumPitStopsEarly = est_pits_early
         output.deltaConsumption = delta_fuel
         output.oneLessPitConsumption = used_est_less
+        if delta_elapsed > 0:
+            output.rateOfConsumption = amount_diff / delta_elapsed
         if not is_energy:
             output.weight = fuel_density * amount_curr

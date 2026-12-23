@@ -712,13 +712,6 @@ def total_fuel_needed(laps_remain: float, consumption: float, fuel_in_tank: floa
     return laps_remain * consumption - fuel_in_tank
 
 
-def end_lap_consumption(consumption: float, consumption_delta: float, condition: bool) -> float:
-    """Estimate fuel consumption"""
-    if condition:
-        return consumption + consumption_delta
-    return consumption
-
-
 def end_stint_fuel(fuel_in_tank: float, consumption_into_lap: float, consumption: float) -> float:
     """Estimate end-stint remaining fuel before pitting"""
     if consumption:

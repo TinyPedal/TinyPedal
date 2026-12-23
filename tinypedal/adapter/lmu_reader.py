@@ -958,8 +958,8 @@ class Vehicle(_reader.Vehicle, DataAdapter):
         """Get Local player index"""
         return self.shmm.playerIndex
 
-    def slot_id(self, index: int | None = None) -> int:
-        """Vehicle slot id"""
+    def unique_id(self, index: int | None = None) -> int:
+        """Vehicle unique id"""
         return self.shmm.lmuScorVeh(index).mID
 
     def driver_name(self, index: int | None = None) -> str:

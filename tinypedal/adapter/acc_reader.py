@@ -882,8 +882,8 @@ class Vehicle(_reader.Vehicle, DataAdapter):
         """Get Local player index"""
         return self.shmm.playerIndex
 
-    def slot_id(self, index: int | None = None) -> int:
-        """Vehicle slot id"""
+    def unique_id(self, index: int | None = None) -> int:
+        """Vehicle unique id"""
         if index is None:
             index = self.shmm.playerIndex
         return self.shmm.accGraphicsInfo.carIDs[index]

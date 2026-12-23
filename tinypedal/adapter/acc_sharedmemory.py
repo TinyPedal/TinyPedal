@@ -199,6 +199,7 @@ class SyncData:
         self.paused = True
         self.synced = False
         self.resets = 0
+        self.elapsed_time = 0.0
 
         _event_wait = self._event.wait
         freezed_timestamp = 0  # store freezed timestamp
@@ -210,10 +211,6 @@ class SyncData:
         last_car_id = INVALID_INDEX
         reset_counter = 0
         update_delay = 0.5  # longer delay while inactive
-
-        self.elapsed_time = 0.0
-        session_timestamp = 0.0
-        last_mono_time = 0.0
 
         while not _event_wait(update_delay):
             self.dataset.update_mmap()
@@ -243,9 +240,8 @@ class SyncData:
 
             if last_session_timestamp != session_timestamp:
                 # Calculate delta & elapsed time
-                mono_time = monotonic()
-                self.elapsed_time += min(mono_time - last_mono_time, 0.1)
-                last_mono_time = mono_time
+                system_time = monotonic()
+                self.elapsed_time += min(system_time - last_update_time, 0.1)
 
                 # Check resets
                 stint_distance = self.player_ghfx.distanceTraveled
@@ -258,7 +254,7 @@ class SyncData:
                     self.elapsed_time = 0.0
                     self.resets += 1
 
-                last_update_time = monotonic()
+                last_update_time = system_time
                 last_session_timestamp = session_timestamp
                 last_stint_distance = stint_distance
                 last_car_id = car_id

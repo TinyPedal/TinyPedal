@@ -172,7 +172,7 @@ class SpectateList(QWidget):
 
         for driver_index in range(api.read.vehicle.total_vehicles()):
             driver_name = api.read.vehicle.driver_name(driver_index)
-            driver_slot = api.read.vehicle.slot_id(driver_index)
+            driver_slot = api.read.vehicle.unique_id(driver_index)
             driver_list.append(driver_name)
             if selected_slot != -1:  # match slot
                 if selected_slot == driver_slot:
