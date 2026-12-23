@@ -77,8 +77,10 @@ def lmu_restapi_tasks() -> tuple[RestAPITask, ...]:
         ResOutput("aeroDamage", -1.0, valid_value_type, ("wearables", "body", "aero")),
         ResOutput("brakeWear", DATA.WHEELS_NA, export_brakes, ("wearables", "brakes")),
         ResOutput("suspensionDamage", DATA.WHEELS_NA, export_wheels, ("wearables", "suspension")),
-        ResOutput("absoluteRefill", 0.0, absolute_refilling, ("pitMenu", "pitMenu")),
         ResOutput("maxVirtualEnergy", 0.0, valid_value_type, ("fuelInfo", "maxVirtualEnergy")),
+    )
+    res_pitsetting = (
+        ResOutput("absoluteRefill", 0.0, absolute_refilling),
     )
     res_garagesetup = (
         ResOutput("steeringWheelRange", 0.0, steerlock_to_number, ("VM_STEER_LOCK", "stringValue")),
@@ -97,6 +99,7 @@ def lmu_restapi_tasks() -> tuple[RestAPITask, ...]:
         RestAPITask("/rest/sessions/weather", res_weatherforecast, "enable_weather_info", False, 0.1),
         RestAPITask("/rest/sessions", res_sessionsinfo, "enable_session_info", False, 0.1),
         RestAPITask("/rest/garage/getPlayerGarageData", res_garagesetup, "enable_garage_setup_info", False, 0.1),
-        RestAPITask("/rest/garage/UIScreen/RepairAndRefuel", res_currentstint, "enable_vehicle_info", True, 0.2),
+        RestAPITask("/rest/garage/UIScreen/DriverHandOffStintEnd", res_currentstint, "enable_vehicle_info", True, 0.2),
+        RestAPITask("/rest/garage/PitMenu/receivePitMenu", res_pitsetting, "enable_vehicle_info", True, 1.0),
         RestAPITask("/rest/strategy/pitstop-estimate", res_pitstoptime, "enable_vehicle_info", True, 1.0),
     )
