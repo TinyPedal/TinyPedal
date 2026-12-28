@@ -20,7 +20,7 @@
 Fuel energy saver Widget
 """
 
-from .. import api, minfo, units
+from .. import api, minfo, realtime_state, units
 from .. import calculation as calc
 from ..constant import DATA
 from ._base import Overlay
@@ -144,13 +144,11 @@ class Realtime(Overlay):
         )
 
         # Last data
+        self.vehicle_resets = False
         self.reset_stint = True  # reset stint stats
         self.start_laps = 0  # laps number at start of current stint
         self.last_tyre_life = 0
         self.last_fuel_curr = 0
-
-    def post_update(self):
-        self.reset_stint = True
 
     def timerEvent(self, event):
         """Update when vehicle on track"""
@@ -160,20 +158,14 @@ class Realtime(Overlay):
         energy_type = minfo.energy.available
         pit_bias = 0.0
 
-        if energy_type:
-            fuel_curr = minfo.energy.amountCurrent
-            fuel_est = minfo.energy.estimatedConsumption
-            fuel_used_curr = minfo.energy.amountUsedCurrent
-            fuel_used_last_raw = minfo.energy.lastLapConsumption
-            est_pits = minfo.energy.estimatedNumPitStopsEnd
-            fuel_rate = minfo.energy.rateOfConsumption
-        else:
-            fuel_curr = minfo.fuel.amountCurrent
-            fuel_est = minfo.fuel.estimatedConsumption
-            fuel_used_curr = minfo.fuel.amountUsedCurrent
-            fuel_used_last_raw = minfo.fuel.lastLapConsumption
-            est_pits = minfo.fuel.estimatedNumPitStopsEnd
-            fuel_rate = minfo.fuel.rateOfConsumption
+        fuel_data = minfo.energy if energy_type else minfo.fuel
+
+        fuel_curr = fuel_data.amountCurrent
+        fuel_est = fuel_data.estimatedConsumption
+        fuel_used_curr = fuel_data.amountUsedCurrent
+        fuel_used_last_raw = fuel_data.lastLapConsumption
+        fuel_rate = fuel_data.rateOfConsumption
+        est_pits = fuel_data.estimatedNumPitStopsEnd
 
         if self.pitin_bias:
             pitin_pos = minfo.mapping.pitEntryPosition
@@ -188,6 +180,10 @@ class Realtime(Overlay):
         # Reset stint if changed tyre or refueled or back in garage
         elif (self.last_tyre_life < tyre_life or
             self.last_fuel_curr < fuel_curr or api.read.vehicle.in_garage()):
+            self.reset_stint = True
+
+        if self.vehicle_resets != realtime_state.resets:
+            self.vehicle_resets = realtime_state.resets
             self.reset_stint = True
 
         if self.reset_stint:
