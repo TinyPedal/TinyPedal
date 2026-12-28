@@ -267,7 +267,6 @@ def update_priority_low(
     nearest_yellow_behind = -DATA.MAX_METERS
     nearest_blue_class = ""
 
-    under_blue = api.read.session.blue_flag()
 
     total_completed_laps = 0
     total_out_pits = 0
@@ -279,6 +278,9 @@ def update_priority_low(
     _diff_position_overall = False
     _diff_class_name = False
     _diff_laps_completed = False
+
+    plr_under_blue = api.read.session.blue_flag()
+    plr_data = output.playerData
 
     # Update dataset from all vehicles in current session
     for index, data in enumerate(output.activeDataSet):
@@ -293,7 +295,7 @@ def update_priority_low(
         elif 0 < data.currentLapProgress < 1:  # helps avoid desync
             data.totalLapProgress = data.totalLapCompleted + data.currentLapProgress
             data.isLapped = calc.lap_difference(
-                data.totalLapProgress, output.playerData.totalLapProgress,
+                data.totalLapProgress, plr_data.totalLapProgress,
                 max_lap_diff_ahead, max_lap_diff_behind
             ) if in_race else 0
             update_time_gap_behind(data, output.dataSet, output.leaderIndex)
@@ -363,9 +365,9 @@ def update_priority_low(
                 if data.isPlayer:
                     nearest_yellow_ahead = 0.0
                     nearest_yellow_behind = 0.0
-                else:
+                elif in_pit == plr_data.inPit:
                     opt_rel_distance = calc.circular_position_relative(
-                        track_length, output.playerData.distanceIntoLap, data.distanceIntoLap)
+                        track_length, plr_data.distanceIntoLap, data.distanceIntoLap)
                     if nearest_yellow_ahead > opt_rel_distance >= 0:
                         nearest_yellow_ahead = opt_rel_distance
                     if nearest_yellow_behind < opt_rel_distance <= 0:
@@ -382,7 +384,7 @@ def update_priority_low(
                 opt_time_behind = data.relativeGapBehind
                 if 0 < opt_time_behind < nearest_time_behind:
                     nearest_time_behind = opt_time_behind
-                    if under_blue and (not in_race or data.isLapped > 0):
+                    if plr_under_blue and (not in_race or data.isLapped > 0):
                         nearest_blue_class = data.vehicleClass
 
         # Relative time

@@ -1,5 +1,8 @@
 WIP
 -----------------------------
+* Flag Widget
+  - Yellow flag that caused by driver in pit lane now only displays if you are also in pit lane.
+
 * Wheels Module
   - Fixed incorrect brake failure detection when mechanic failure setting is disabled in game.
 
