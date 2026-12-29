@@ -20,7 +20,7 @@
 Fuel energy saver Widget
 """
 
-from .. import api, minfo, realtime_state, units
+from .. import api, minfo, units
 from .. import calculation as calc
 from ..constant import DATA
 from ._base import Overlay
@@ -143,18 +143,8 @@ class Realtime(Overlay):
             right_to_left=layout_reversed,
         )
 
-        # Last data
-        self.vehicle_resets = False
-        self.reset_stint = True  # reset stint stats
-        self.start_laps = 0  # laps number at start of current stint
-        self.last_tyre_life = 0
-        self.last_fuel_curr = 0
-
     def timerEvent(self, event):
         """Update when vehicle on track"""
-        in_pits = api.read.vehicle.in_pits()
-        tyre_life = sum(api.read.tyre.wear())
-        lap_number = api.read.lap.completed()
         energy_type = minfo.energy.available
         pit_bias = 0.0
 
@@ -173,24 +163,7 @@ class Realtime(Overlay):
             if 0 < pitin_pos < track_length and est_pits > self.wcfg["remaining_pitstop_threshold"]:
                 pit_bias = 1 - pitin_pos / track_length
 
-        # Check stint status
-        if not in_pits:
-            self.last_fuel_curr = fuel_curr
-            self.last_tyre_life = tyre_life
-        # Reset stint if changed tyre or refueled or back in garage
-        elif (self.last_tyre_life < tyre_life or
-            self.last_fuel_curr < fuel_curr or api.read.vehicle.in_garage()):
-            self.reset_stint = True
-
-        if self.vehicle_resets != realtime_state.resets:
-            self.vehicle_resets = realtime_state.resets
-            self.reset_stint = True
-
-        if self.reset_stint:
-            self.reset_stint = False
-            self.start_laps = lap_number
-
-        laps_done = max(lap_number - self.start_laps, 0)
+        stint_laps_done = minfo.history.stintDataCurrent.totalLaps
         # Total fuel remaining count from start of current lap
         total_fuel_remaining = max(fuel_curr + fuel_used_curr - self.min_reserve + pit_bias * fuel_est, 0)
         # Estimate laps current fuel can last, minus center slot offset
@@ -223,9 +196,9 @@ class Realtime(Overlay):
 
             # Total laps + extra laps
             if index == self.center_slot:
-                target_laps = f"{laps_done}/{laps_done + total_laps_target:d}"
+                target_laps = f"{stint_laps_done}/{stint_laps_done + total_laps_target:d}"
             else:
-                target_laps = f"{laps_done + total_laps_target:d}"
+                target_laps = f"{stint_laps_done + total_laps_target:d}"
             self.update_total_laps(self.bars_target_lap[index], target_laps)
 
             # Target & delta consumption
