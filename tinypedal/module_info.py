@@ -606,7 +606,7 @@ class ForceInfo:
 class FuelInfo:
     """Fuel output data"""
 
-    available: bool = False
+    available: bool = True
     capacity: float = 0.0
     amountStart: float = 0.0
     amountCurrent: float = 0.0

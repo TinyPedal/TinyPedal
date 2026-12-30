@@ -1,5 +1,8 @@
 WIP
 -----------------------------
+* Fuel Module
+  - Fixed an issue where VE usage was calculated and displayed on non-VE vehicles if had driven any VE vehicle in previous session.
+
 * Flag Widget
   - Yellow flag that caused by driver in pit lane now only displays if you are also in pit lane.
 

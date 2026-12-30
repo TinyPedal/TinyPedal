@@ -86,6 +86,10 @@ class Realtime(DataModule):
                     minfo.hybrid.fuelEnergyBias = (
                         minfo.fuel.estimatedLaps - minfo.energy.estimatedLaps
                     )
+                elif minfo.energy.capacity != 0.0:
+                    minfo.energy.reset()
+                    minfo.hybrid.fuelEnergyRatio = 0.0
+                    minfo.hybrid.fuelEnergyBias = 0.0
 
             else:
                 if reset:
